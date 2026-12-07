@@ -1,0 +1,2367 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <title>IRONVERSE — Трекер тренировок и прогрессии</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    :root {
+      --bg-1: #0a0712;
+      --bg-2: #140d22;
+      --card-bg: rgba(26, 20, 42, 0.72);
+      --card-bg-strong: rgba(32, 24, 52, 0.86);
+      --card-border: rgba(245, 183, 210, 0.14);
+      --card-border-hover: rgba(245, 183, 210, 0.30);
+      --pink-1: #f6b8d5;
+      --pink-2: #f0a4ca;
+      --pink-text: #190f24;
+      --text-main: #f7f3fc;
+      --text-muted: rgba(236, 226, 248, 0.62);
+      --text-dim: rgba(236, 226, 248, 0.42);
+      --emerald: #34d399;
+      --amber: #fbbf24;
+      --purple: #c084fc;
+      --coral: #fb7185;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100vh;
+      background: linear-gradient(180deg, var(--bg-1) 0%, var(--bg-2) 100%);
+      color: var(--text-main);
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      font-size: 14px;
+      line-height: 1.45;
+      overflow-x: hidden;
+      overscroll-behavior-y: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Cosmic background with subtle starlight dust and soft purple-pink radial glow */
+    .cosmic-bg {
+      position: fixed;
+      inset: 0;
+      z-index: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(ellipse 85% 42% at 50% -6%, rgba(210, 108, 178, 0.28) 0%, rgba(124, 68, 168, 0.14) 42%, transparent 75%),
+        radial-gradient(circle at 88% 22%, rgba(168, 85, 247, 0.16) 0%, transparent 50%),
+        radial-gradient(circle at 14% 72%, rgba(99, 102, 241, 0.12) 0%, transparent 55%),
+        radial-gradient(1px 1px at 12% 14%, rgba(255,255,255,0.45) 50%, transparent 100%),
+        radial-gradient(1px 1px at 28% 8%, rgba(246,184,213,0.45) 50%, transparent 100%),
+        radial-gradient(1px 1px at 74% 18%, rgba(255,255,255,0.38) 50%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 86% 11%, rgba(246,184,213,0.4) 50%, transparent 100%),
+        radial-gradient(1px 1px at 46% 29%, rgba(255,255,255,0.28) 50%, transparent 100%),
+        radial-gradient(1px 1px at 18% 47%, rgba(255,255,255,0.30) 50%, transparent 100%),
+        radial-gradient(1px 1px at 91% 54%, rgba(255,255,255,0.25) 50%, transparent 100%),
+        radial-gradient(1.5px 1.5px at 34% 68%, rgba(246,184,213,0.28) 50%, transparent 100%),
+        radial-gradient(1px 1px at 69% 79%, rgba(255,255,255,0.28) 50%, transparent 100%),
+        radial-gradient(1px 1px at 22% 89%, rgba(255,255,255,0.26) 50%, transparent 100%),
+        linear-gradient(180deg, #0a0712 0%, #140d22 100%);
+    }
+
+    .app-shell {
+      position: relative;
+      z-index: 1;
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      padding: calc(12px + var(--safe-top)) 16px calc(108px + var(--safe-bottom));
+    }
+
+    /* Header */
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6px 2px 14px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+    }
+
+    .brand-name {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #fff;
+    }
+
+    .brand-name span {
+      color: var(--pink-1);
+    }
+
+    .avatar-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: rgba(26, 20, 42, 0.85);
+      border: 1px solid var(--card-border);
+      color: var(--pink-1);
+      font-weight: 800;
+      font-size: 13px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: transform 0.15s ease, border-color 0.15s ease;
+    }
+
+    .avatar-btn:active { transform: scale(0.94); }
+
+    /* Cards */
+    .card {
+      background: var(--card-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--card-border);
+      border-radius: 22px;
+      padding: 16px;
+      transition: transform 0.16s ease, border-color 0.16s ease;
+    }
+
+    .card-tap { cursor: pointer; }
+    .card-tap:active { transform: scale(0.985); border-color: var(--card-border-hover); }
+
+    .hero-card {
+      background: linear-gradient(145deg, rgba(145, 70, 148, 0.34) 0%, rgba(26, 20, 42, 0.84) 100%);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(245, 183, 210, 0.22);
+      border-radius: 24px;
+      padding: 20px;
+      box-shadow: 0 18px 42px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.10);
+    }
+
+    .banner-card {
+      background: linear-gradient(135deg, rgba(164, 78, 152, 0.24) 0%, rgba(30, 22, 50, 0.78) 100%);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(245, 183, 210, 0.20);
+      border-radius: 20px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+      text-align: left;
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    /* Buttons */
+    button {
+      font-family: inherit;
+      border: none;
+      background: none;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    .btn-primary {
+      width: 100%;
+      padding: 14px 18px;
+      border-radius: 16px;
+      background: linear-gradient(135deg, var(--pink-1) 0%, var(--pink-2) 100%);
+      color: var(--pink-text);
+      font-size: 14px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      box-shadow: 0 8px 24px rgba(240, 164, 202, 0.28);
+      transition: transform 0.14s ease, filter 0.14s ease;
+    }
+
+    .btn-primary:active { transform: scale(0.98); filter: brightness(0.95); }
+
+    .btn-soft {
+      padding: 10px 14px;
+      border-radius: 14px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      transition: background 0.15s ease, transform 0.14s ease;
+    }
+
+    .btn-soft:active { transform: scale(0.97); background: rgba(255, 255, 255, 0.11); }
+
+    .btn-emerald {
+      padding: 8px 12px;
+      border-radius: 12px;
+      background: rgba(52, 211, 153, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.36);
+      color: #a7f3d0;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+
+    .btn-emerald:active { transform: scale(0.96); }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      white-space: nowrap;
+    }
+
+    .badge-ready {
+      background: rgba(52, 211, 153, 0.16);
+      border: 1px solid rgba(52, 211, 153, 0.35);
+      color: #6ee7b7;
+    }
+
+    .badge-almost {
+      background: rgba(251, 191, 36, 0.15);
+      border: 1px solid rgba(251, 191, 36, 0.34);
+      color: #fde68a;
+    }
+
+    .badge-working {
+      background: rgba(192, 132, 252, 0.16);
+      border: 1px solid rgba(192, 132, 252, 0.34);
+      color: #e9d5ff;
+    }
+
+    .badge-plateau {
+      background: rgba(251, 113, 133, 0.16);
+      border: 1px solid rgba(251, 113, 133, 0.36);
+      color: #fecdd3;
+    }
+
+    .badge-base {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: rgba(255, 255, 255, 0.72);
+    }
+
+    .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    /* Typography & Layout helpers */
+    .h1 { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; line-height: 1.18; }
+    .h2 { font-size: 18px; font-weight: 800; letter-spacing: -0.01em; }
+    .h3 { font-size: 15px; font-weight: 700; }
+    .muted { color: var(--text-muted); font-size: 12.5px; }
+    .dim { color: var(--text-dim); font-size: 11.5px; }
+    .tabular { font-variant-numeric: tabular-nums; }
+
+    .stack-sm { display: flex; flex-direction: column; gap: 10px; }
+    .stack-md { display: flex; flex-direction: column; gap: 14px; }
+    .stack-lg { display: flex; flex-direction: column; gap: 18px; }
+    .row { display: flex; align-items: center; }
+    .row-between { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+
+    /* Pills & Segmented Controls */
+    .pills-scroll {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 2px;
+      scrollbar-width: none;
+    }
+    .pills-scroll::-webkit-scrollbar { display: none; }
+
+    .pill {
+      padding: 8px 13px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      color: var(--text-muted);
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      transition: all 0.15s ease;
+    }
+
+    .pill.active {
+      background: linear-gradient(135deg, var(--pink-1) 0%, var(--pink-2) 100%);
+      border-color: transparent;
+      color: var(--pink-text);
+    }
+
+    .segmented {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      background: rgba(26, 20, 42, 0.72);
+      border: 1px solid var(--card-border);
+      border-radius: 18px;
+      padding: 5px;
+    }
+
+    .seg-btn {
+      padding: 10px 6px;
+      border-radius: 13px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      transition: all 0.16s ease;
+    }
+
+    .seg-btn.active {
+      background: linear-gradient(135deg, var(--pink-1) 0%, var(--pink-2) 100%);
+      color: var(--pink-text);
+      box-shadow: 0 4px 14px rgba(246, 184, 213, 0.25);
+    }
+
+    /* Progress bar */
+    .pbar {
+      width: 100%;
+      height: 7px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.09);
+      overflow: hidden;
+    }
+
+    .pbar-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--pink-1) 0%, #c084fc 100%);
+      transition: width 0.28s ease;
+    }
+
+    /* Set Table in Workout */
+    .set-row {
+      display: grid;
+      grid-template-columns: 28px 1fr 1fr 38px;
+      gap: 8px;
+      align-items: center;
+      padding: 7px 0;
+      border-top: 1px solid rgba(255, 255, 255, 0.06);
+    }
+
+    .set-num {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-dim);
+      text-align: center;
+    }
+
+    .stepper {
+      display: flex;
+      align-items: center;
+      background: rgba(10, 7, 18, 0.55);
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      border-radius: 12px;
+      overflow: hidden;
+      height: 36px;
+    }
+
+    .step-btn {
+      width: 28px;
+      height: 100%;
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--pink-1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .step-btn:active { background: rgba(246, 184, 213, 0.16); }
+
+    .step-input {
+      width: 100%;
+      min-width: 0;
+      background: transparent;
+      border: none;
+      color: #fff;
+      font-size: 13px;
+      font-weight: 700;
+      text-align: center;
+      outline: none;
+      font-family: inherit;
+    }
+
+    .check-btn {
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      color: rgba(255, 255, 255, 0.45);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.15s ease;
+    }
+
+    .check-btn.done {
+      background: linear-gradient(135deg, var(--pink-1) 0%, var(--pink-2) 100%);
+      border-color: transparent;
+      color: var(--pink-text);
+      box-shadow: 0 4px 12px rgba(246, 184, 213, 0.30);
+    }
+
+    /* Inputs */
+    .field-input, .field-select, .field-textarea {
+      width: 100%;
+      padding: 11px 13px;
+      border-radius: 14px;
+      background: rgba(10, 7, 18, 0.62);
+      border: 1px solid rgba(255, 255, 255, 0.13);
+      color: #fff;
+      font-family: inherit;
+      font-size: 14px;
+      font-weight: 600;
+      outline: none;
+    }
+
+    .field-input:focus, .field-select:focus, .field-textarea:focus {
+      border-color: var(--pink-1);
+    }
+
+    /* Roadmap steps */
+    .roadmap-scroll {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      overflow-x: auto;
+      padding: 6px 2px;
+      scrollbar-width: none;
+    }
+    .roadmap-scroll::-webkit-scrollbar { display: none; }
+
+    .road-step {
+      padding: 6px 10px;
+      border-radius: 10px;
+      font-size: 12px;
+      font-weight: 700;
+      white-space: nowrap;
+      border: 1px solid rgba(255, 255, 255, 0.10);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--text-muted);
+    }
+
+    .road-step.passed {
+      background: rgba(52, 211, 153, 0.14);
+      border-color: rgba(52, 211, 153, 0.30);
+      color: #6ee7b7;
+    }
+
+    .road-step.current {
+      background: linear-gradient(135deg, var(--pink-1) 0%, var(--pink-2) 100%);
+      border-color: transparent;
+      color: var(--pink-text);
+    }
+
+    /* Floating Rest Timer */
+    .rest-bar {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: calc(86px + var(--safe-bottom));
+      width: calc(100% - 28px);
+      max-width: 452px;
+      z-index: 40;
+      background: rgba(28, 19, 46, 0.94);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(246, 184, 213, 0.30);
+      border-radius: 18px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.65);
+    }
+
+    .rest-bar.hidden { display: none; }
+
+    /* Floating Pill Bottom Nav */
+    .bottom-nav {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: calc(12px + var(--safe-bottom));
+      width: calc(100% - 24px);
+      max-width: 456px;
+      z-index: 35;
+      background: rgba(20, 14, 34, 0.86);
+      backdrop-filter: blur(22px);
+      -webkit-backdrop-filter: blur(22px);
+      border: 1px solid rgba(245, 183, 210, 0.16);
+      border-radius: 26px;
+      padding: 6px;
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 4px;
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.65);
+    }
+
+    .nav-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      padding: 8px 4px;
+      border-radius: 20px;
+      color: var(--text-muted);
+      font-size: 10px;
+      font-weight: 700;
+      transition: all 0.16s ease;
+    }
+
+    .nav-btn.active {
+      background: linear-gradient(135deg, rgba(246, 184, 213, 0.20) 0%, rgba(168, 85, 247, 0.22) 100%);
+      color: var(--pink-1);
+    }
+
+    /* Modal / Bottom Sheet */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
+      background: rgba(6, 4, 12, 0.76);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+    }
+
+    .modal-backdrop.hidden { display: none; }
+
+    .sheet {
+      width: 100%;
+      max-width: 480px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: linear-gradient(180deg, rgba(31, 22, 48, 0.98) 0%, rgba(14, 10, 24, 0.99) 100%);
+      border-top: 1px solid rgba(245, 183, 210, 0.20);
+      border-radius: 24px 24px 0 0;
+      padding: 16px 18px calc(26px + var(--safe-bottom));
+      box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.7);
+      animation: slideUp 0.2s ease-out;
+    }
+
+    .sheet-handle {
+      width: 40px;
+      height: 4px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.22);
+      margin: 0 auto 14px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      top: calc(14px + var(--safe-top));
+      left: 50%;
+      transform: translate(-50%, -14px);
+      z-index: 80;
+      max-width: 420px;
+      width: calc(100% - 32px);
+      padding: 12px 16px;
+      border-radius: 16px;
+      background: rgba(34, 24, 54, 0.95);
+      border: 1px solid rgba(246, 184, 213, 0.34);
+      color: #fff;
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      box-shadow: 0 12px 30px rgba(0, 0, 0, 0.55);
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translate(-50%, 0);
+    }
+
+    .fade-in { animation: fadeIn 0.2s ease-out; }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(5px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes slideUp {
+      from { transform: translateY(28px); opacity: 0.7; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+  </style>
+</head>
+<body>
+  <div class="cosmic-bg"></div>
+
+  <div class="app-shell">
+    <!-- Header -->
+    <header class="topbar">
+      <div class="brand" onclick="switchTab('home')">
+        <svg width="30" height="24" viewBox="0 0 36 26" fill="none">
+          <circle cx="18" cy="13" r="6" stroke="#FFFFFF" stroke-width="2" />
+          <ellipse cx="18" cy="13" rx="15.5" ry="4.5" transform="rotate(-16 18 13)" stroke="#FFFFFF" stroke-width="1.8" />
+          <circle cx="4.5" cy="17" r="1.7" fill="#f6b8d5" />
+          <circle cx="31.5" cy="9" r="1.7" fill="#f6b8d5" />
+        </svg>
+        <div class="brand-name">IRON<span>VERSE</span></div>
+      </div>
+      <button class="avatar-btn" onclick="switchTab('more')" id="user-avatar" aria-label="Профиль">А</button>
+    </header>
+
+    <!-- Main View -->
+    <main id="main-view" class="fade-in"></main>
+  </div>
+
+  <!-- Floating Rest Timer -->
+  <div id="rest-bar" class="rest-bar hidden">
+    <div class="row" style="gap:10px;">
+      <div style="width:32px;height:32px;border-radius:50%;background:rgba(246,184,213,0.16);display:flex;align-items:center;justify-content:center;color:var(--pink-1);">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/></svg>
+      </div>
+      <div>
+        <div style="font-size:10px;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-muted);">Отдых</div>
+        <div id="rest-display" class="tabular" style="font-size:16px;font-weight:800;">01:30</div>
+      </div>
+    </div>
+    <div class="row" style="gap:5px;">
+      <button class="pill" style="padding:5px 8px;font-size:11px;" onclick="startRest(60)">60с</button>
+      <button class="pill" style="padding:5px 8px;font-size:11px;" onclick="startRest(90)">90с</button>
+      <button class="pill" style="padding:5px 8px;font-size:11px;" onclick="startRest(120)">120с</button>
+      <button class="pill" style="padding:5px 8px;font-size:11px;" onclick="startRest(180)">180с</button>
+      <button class="pill" style="padding:5px 8px;font-size:11px;color:var(--pink-1);" onclick="stopRest()">✕</button>
+    </div>
+  </div>
+
+  <!-- Floating Bottom Navigation (5 Tabs) -->
+  <nav class="bottom-nav">
+    <button class="nav-btn active" data-tab="home" onclick="switchTab('home')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>Главная</span>
+    </button>
+    <button class="nav-btn" data-tab="workout" onclick="switchTab('workout')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="m6.5 6.5 11 11"/><path d="m21 21-1-1"/><path d="m3 3 1 1"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/><path d="m3 10 7-7"/><path d="m14 21 7-7"/></svg>
+      <span>Тренировка</span>
+    </button>
+    <button class="nav-btn" data-tab="progress" onclick="switchTab('progress')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+      <span>Прогресс</span>
+    </button>
+    <button class="nav-btn" data-tab="grip" onclick="switchTab('grip')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M18 11V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2"/><path d="M14 10V4a2 2 0 0 0-2-2 2 2 0 0 0-2 2v2"/><path d="M10 10.5V6a2 2 0 0 0-2-2 2 2 0 0 0-2 2v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.8-5.9-2.2L3.3 17a2 2 0 0 1 2.8-2.8L8 16"/></svg>
+      <span>Хват</span>
+    </button>
+    <button class="nav-btn" data-tab="more" onclick="switchTab('more')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/><circle cx="5" cy="12" r="1"/></svg>
+      <span>Ещё</span>
+    </button>
+  </nav>
+
+  <!-- Modal Root -->
+  <div id="modal-root" class="modal-backdrop hidden" onclick="if(event.target.id==='modal-root')closeModal()">
+    <div id="modal-sheet" class="sheet"></div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast"></div>
+
+  <script>
+    /* =========================================================================
+       1. PROGRAM DEFINITION (EXACT USER DATA)
+       ========================================================================= */
+    const PROGRAM = [
+      {
+        id: 1,
+        short: "Верх А",
+        title: "День 1 • ВЕРХ А",
+        sub: "Грудь, спина, руки",
+        groups: [
+          {
+            name: "Грудь", emoji: "🟠", color: "#fb923c",
+            exercises: [
+              { id: "d1_e1", num: 1, name: "Жим гантелей на наклонной", startWeight: 18.5, sets: 3, repMin: 8, repMax: 10, step: 2, goalDefault: 26.5 },
+              { id: "d1_e2", num: 2, name: "Пек-дек", startWeight: 55, sets: 4, repMin: 10, repMax: 12, step: 5, goalDefault: 70 }
+            ]
+          },
+          {
+            name: "Спина", emoji: "🔵", color: "#60a5fa",
+            exercises: [
+              { id: "d1_e3", num: 3, name: "Тяга Т-грифа с упором груди, широкий хват", startWeight: 35, sets: 3, repMin: 8, repMax: 10, step: 2.5, goalDefault: 45 },
+              { id: "d1_e4", num: 4, name: "Тяга верх. блока, узкая V", startWeight: 40, sets: 3, repMin: 10, repMax: 12, step: 5, goalDefault: 55 },
+              { id: "d1_e5", num: 5, name: "Пуловер с канатом", startWeight: 22.5, sets: 3, repMin: 12, repMax: 15, step: 2.5, note: "ориентир 20-25", goalDefault: 30 }
+            ]
+          },
+          {
+            name: "Руки", emoji: "🟣", color: "#c084fc",
+            exercises: [
+              { id: "d1_e6", num: 6, name: "Бицепс на скамье Скотта", startWeight: 30, sets: 3, repMin: 10, repMax: 12, step: 2.5, goalDefault: 40 },
+              { id: "d1_e7", num: 7, name: "Разгибания гантели из-за головы", startWeight: 21, sets: 3, repMin: 12, repMax: 15, step: 2, goalDefault: 27 },
+              { id: "d1_e8", num: 8, name: "Разгибания на трицепс в блоке", startWeight: 40, sets: 3, repMin: 12, repMax: 15, step: 5, goalDefault: 55 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 2,
+        short: "Низ + Плечи",
+        title: "День 2 • НИЗ + ПЛЕЧИ",
+        sub: "Ноги, плечи, трапеции",
+        groups: [
+          {
+            name: "Ноги", emoji: "🟢", color: "#4ade80",
+            exercises: [
+              { id: "d2_e1", num: 1, name: "Присед со штангой", startWeight: 60, sets: 4, repMin: 8, repMax: 8, step: 2.5, goalDefault: 80 },
+              { id: "d2_e2", num: 2, name: "Платформа (ноги высоко и широко)", startWeight: 0, sets: 4, repMin: 10, repMax: 12, step: 10, note: "3-4×10-12 • указать вес в зале", goalDefault: 120 },
+              { id: "d2_e3", num: 3, name: "Сгибания ног лежа/сидя", startWeight: 40, sets: 5, repMin: 10, repMax: 12, step: 5, note: "или 4×10-12 + 3×12-15 гиперэкстензия на задн. цепь", goalDefault: 55 },
+              { id: "d2_e4", num: 4, name: "Разгибания ног в тренажере", startWeight: 80, sets: 3, repMin: 12, repMax: 15, step: 5, goalDefault: 95 },
+              { id: "d2_e5", num: 5, name: "Икры", startWeight: 70, sets: 3, repMin: 15, repMax: 15, step: 5, goalDefault: 90 }
+            ]
+          },
+          {
+            name: "Плечи", emoji: "🟡", color: "#facc15",
+            exercises: [
+              { id: "d2_e6", num: 6, name: "Жим гантелей сидя", startWeight: 10, sets: 3, repMin: 12, repMax: 12, step: 2, goalDefault: 18 },
+              { id: "d2_e7", num: 7, name: "Махи гантелями в стороны", startWeight: 7, sets: 3, repMin: 12, repMax: 15, step: 1, goalDefault: 11 },
+              { id: "d2_e8", num: 8, name: "Махи на заднюю дельту лежа", startWeight: 8, sets: 3, repMin: 12, repMax: 12, step: 1, goalDefault: 12 }
+            ]
+          },
+          {
+            name: "Трапеции", emoji: "🟤", color: "#d97706",
+            exercises: [
+              { id: "d2_e9", num: 9, name: "Шраги с гантелями", startWeight: 16, sets: 3, repMin: 12, repMax: 15, step: 2, goalDefault: 24 }
+            ]
+          }
+        ]
+      },
+      {
+        id: 3,
+        short: "Верх Б",
+        title: "День 3 • ВЕРХ Б",
+        sub: "Грудь, спина, руки, пресс",
+        groups: [
+          {
+            name: "Грудь", emoji: "🟠", color: "#fb923c",
+            exercises: [
+              { id: "d3_e1", num: 1, name: "Жим штанги лежа", startWeight: 57.5, sets: 4, repMin: 8, repMax: 10, step: 2.5, note: "55-60 | макс 70×2", goalDefault: 70 },
+              { id: "d3_e2", num: 2, name: "Жим штанги на наклонной", startWeight: 40, sets: 3, repMin: 10, repMax: 12, step: 2.5, goalDefault: 52.5 },
+              { id: "d3_e3", num: 3, name: "Пек-дек", startWeight: 50, sets: 3, repMin: 10, repMax: 10, step: 5, goalDefault: 65 }
+            ]
+          },
+          {
+            name: "Спина", emoji: "🔵", color: "#60a5fa",
+            exercises: [
+              { id: "d3_e4", num: 4, name: "Тяга Т-грифа без упора, узкий хват", startWeight: 0, sets: 3, repMin: 8, repMax: 10, step: 2.5, note: "указать вес в зале", goalDefault: 45 },
+              { id: "d3_e5", num: 5, name: "Тяга горизонт. блока, широкий/средний хват", startWeight: 40, sets: 3, repMin: 8, repMax: 10, step: 5, goalDefault: 55 },
+              { id: "d3_e6", num: 6, name: "Тяга верх. блока, широкий хват", startWeight: 37.5, sets: 3, repMin: 10, repMax: 12, step: 2.5, note: "35-40", goalDefault: 50 }
+            ]
+          },
+          {
+            name: "Руки", emoji: "🟣", color: "#c084fc",
+            exercises: [
+              { id: "d3_e7", num: 7, name: "Подъем штанги на бицепс стоя", startWeight: 30, sets: 3, repMin: 10, repMax: 12, step: 2.5, goalDefault: 40 },
+              { id: "d3_e8", num: 8, name: "Молоточки с гантелями", startWeight: 13.5, sets: 3, repMin: 10, repMax: 12, step: 1.5, goalDefault: 18 },
+              { id: "d3_e9", num: 9, name: "Разгибания на трицепс в блоке", startWeight: 40, sets: 4, repMin: 12, repMax: 15, step: 5, goalDefault: 55 }
+            ]
+          },
+          {
+            name: "Пресс", emoji: "⚪", color: "#e5e7eb",
+            exercises: [
+              { id: "d3_e10", num: 10, name: "Скручивания лежа", startWeight: 0, sets: 3, repMin: 15, repMax: 20, step: 2.5, note: "свой вес", goalDefault: 10 }
+            ]
+          }
+        ]
+      }
+    ];
+
+    const ALL_EXERCISES = [];
+    const EX_MAP = {};
+    PROGRAM.forEach(d => {
+      d.groups.forEach(g => {
+        g.exercises.forEach(ex => {
+          const full = { ...ex, dayId: d.id, dayShort: d.short, groupName: g.name, groupColor: g.color, groupEmoji: g.emoji };
+          ALL_EXERCISES.push(full);
+          EX_MAP[ex.id] = full;
+        });
+      });
+    });
+
+    /* =========================================================================
+       2. TELEGRAM WEBAPP & CHUNKED CLOUDSTORAGE (3500 CHAR CHUNKS)
+       ========================================================================= */
+    const tg = window.Telegram?.WebApp || null;
+    const CHUNK_SIZE = 3500;
+    const STORAGE_PREFIX = "iv2_c_";
+    const META_KEY = "iv2_meta_chunks";
+
+    function initTelegram() {
+      if (!tg) return;
+      try {
+        tg.ready();
+        tg.expand();
+        if (tg.setHeaderColor) tg.setHeaderColor("#0a0712");
+        if (tg.setBackgroundColor) tg.setBackgroundColor("#0a0712");
+      } catch (e) {}
+    }
+
+    function haptic(type = "light") {
+      try {
+        if (type === "success" || type === "warning" || type === "error") {
+          tg?.HapticFeedback?.notificationOccurred(type);
+        } else {
+          tg?.HapticFeedback?.impactOccurred(type);
+        }
+      } catch (_) {}
+    }
+
+    function playBeep() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = "sine";
+        osc.frequency.setValueAtTime(880, ctx.currentTime);
+        gain.gain.setValueAtTime(0.12, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + 0.35);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + 0.36);
+      } catch (_) {}
+    }
+
+    const Store = {
+      isCloud() {
+        try {
+          return Boolean(tg && tg.CloudStorage && typeof tg.isVersionAtLeast === "function" && tg.isVersionAtLeast("6.9"));
+        } catch (_) {
+          return false;
+        }
+      },
+
+      async load() {
+        if (this.isCloud()) {
+          return new Promise(resolve => {
+            try {
+              tg.CloudStorage.getItem(META_KEY, (err, countStr) => {
+                const count = parseInt(countStr || "0", 10);
+                if (err || !count) return resolve(this._loadLocal());
+                const keys = Array.from({ length: count }, (_, i) => STORAGE_PREFIX + i);
+                tg.CloudStorage.getItems(keys, (err2, vals) => {
+                  if (err2 || !vals) return resolve(this._loadLocal());
+                  try {
+                    const joined = keys.map(k => vals[k] || "").join("");
+                    resolve(joined ? JSON.parse(joined) : this._loadLocal());
+                  } catch (_) {
+                    resolve(this._loadLocal());
+                  }
+                });
+              });
+            } catch (_) {
+              resolve(this._loadLocal());
+            }
+          });
+        }
+        return this._loadLocal();
+      },
+
+      _loadLocal() {
+        try {
+          const raw = localStorage.getItem("ironverse_v2_data");
+          return raw ? JSON.parse(raw) : null;
+        } catch (_) {
+          return null;
+        }
+      },
+
+      async save(payload) {
+        const str = JSON.stringify(payload);
+        try { localStorage.setItem("ironverse_v2_data", str); } catch (_) {}
+
+        if (this.isCloud()) {
+          const chunks = [];
+          for (let i = 0; i < str.length; i += CHUNK_SIZE) {
+            chunks.push(str.slice(i, i + CHUNK_SIZE));
+          }
+          try {
+            await Promise.all(chunks.map((chunk, i) => new Promise(res => {
+              tg.CloudStorage.setItem(STORAGE_PREFIX + i, chunk, () => res());
+            })));
+            await new Promise(res => tg.CloudStorage.setItem(META_KEY, String(chunks.length), () => res()));
+          } catch (_) {}
+        }
+      },
+
+      getChunkInfo(payload) {
+        const len = JSON.stringify(payload).length;
+        return { chars: len, chunks: Math.max(1, Math.ceil(len / CHUNK_SIZE)) };
+      }
+    };
+
+    /* =========================================================================
+       3. STATE
+       ========================================================================= */
+    const state = {
+      tab: "home",
+      workoutDayId: 1,
+      progressFilter: "all", // all | ready | 1 | 2 | 3
+      selectedExId: "d3_e1",
+      chartMetric: "weight", // weight | e1rm | volume
+      selectedPointIdx: null,
+
+      // Persisted data
+      data: {
+        // Per-exercise config: { [exId]: { weight, step, goal } }
+        exConfig: {},
+        // Per-exercise progression logs: { [exId]: [{ date, weight, reps: [10,10,9,9], demo?: true }] }
+        exLogs: {},
+        // Completed workout sessions: [{ id, date, dayId, title, tonnage, setsDone, exercisesCount, demo?: true }]
+        sessions: [],
+        // Active in-progress workout draft: { dayId, startedAt, sets: { [exId]: [{ weight, reps, done }] } }
+        active: null,
+        // Grip data
+        grip: {
+          bestHoldSec: 0,
+          logs: [], // [{ id, date, mode, detail }]
+          draft: { s1: [false, false, false], s2: [false, false], p1: [false, false, false] }
+        },
+        meta: {
+          nextDay: 1,
+          restDefault: 90,
+          hasDemo: false
+        }
+      }
+    };
+
+    function persist() {
+      Store.save(state.data);
+    }
+
+    function getExConfig(exId) {
+      const base = EX_MAP[exId];
+      const custom = state.data.exConfig[exId] || {};
+      return {
+        weight: custom.weight !== undefined ? custom.weight : base.startWeight,
+        step: custom.step !== undefined ? custom.step : base.step,
+        goal: custom.goal !== undefined ? custom.goal : base.goalDefault
+      };
+    }
+
+    function getExLogs(exId) {
+      return state.data.exLogs[exId] || [];
+    }
+
+    /* =========================================================================
+       4. SMART DOUBLE PROGRESSION ENGINE
+       ========================================================================= */
+    function calcE1RM(weight, reps) {
+      if (!weight || weight <= 0 || !reps || reps <= 0) return 0;
+      return Math.round(weight * (1 + reps / 30) * 10) / 10;
+    }
+
+    function calcSessionVolume(log) {
+      if (!log || !Array.isArray(log.reps)) return 0;
+      const w = Number(log.weight) || 0;
+      return Math.round(log.reps.reduce((acc, r) => acc + w * (Number(r) || 0), 0));
+    }
+
+    function evaluateProgression(exId) {
+      const ex = EX_MAP[exId];
+      const cfg = getExConfig(exId);
+      const logs = getExLogs(exId);
+
+      if (logs.length === 0) {
+        return {
+          status: "base",
+          label: "Базовый старт",
+          badgeClass: "badge-base",
+          hint: "Запиши первую тренировку, чтобы запустить расчёт прогрессии",
+          avgReps: 0,
+          pctToMax: 0,
+          canIncrease: false
+        };
+      }
+
+      const last = logs[logs.length - 1];
+      const repsArr = last.reps || [];
+      const avgReps = repsArr.length ? Math.round((repsArr.reduce((a, b) => a + b, 0) / repsArr.length) * 10) / 10 : 0;
+      const pctToMax = Math.min(100, Math.round((avgReps / ex.repMax) * 100));
+
+      const atMaxCount = repsArr.filter(r => r >= ex.repMax).length;
+      const allAtMax = repsArr.length >= ex.sets && atMaxCount === repsArr.length && last.weight >= cfg.weight;
+
+      // 1. Ready to increase
+      if (allAtMax) {
+        return {
+          status: "ready",
+          label: `↑ Докинуть +${cfg.step} кг`,
+          badgeClass: "badge-ready",
+          hint: `Все подходы закрыты на ${ex.repMax} повт. Можно поднять до ${roundW(cfg.weight + cfg.step)} кг`,
+          avgReps,
+          pctToMax: 100,
+          canIncrease: true
+        };
+      }
+
+      // 2. Plateau check: 3+ consecutive sessions without weight or total reps growth
+      if (logs.length >= 3) {
+        const last3 = logs.slice(-3);
+        const w0 = last3[0].weight, w1 = last3[1].weight, w2 = last3[2].weight;
+        const r0 = last3[0].reps.reduce((a, b) => a + b, 0);
+        const r1 = last3[1].reps.reduce((a, b) => a + b, 0);
+        const r2 = last3[2].reps.reduce((a, b) => a + b, 0);
+        if (w2 <= w1 && w1 <= w0 && r2 <= r1 && r1 <= r0) {
+          const deloadW = roundW(cfg.weight * 0.9);
+          return {
+            status: "plateau",
+            label: "Плато",
+            badgeClass: "badge-plateau",
+            hint: `3 тренировки без роста. Попробуй микро-шаг или разгрузку до ${deloadW} кг (-10%)`,
+            avgReps,
+            pctToMax,
+            canIncrease: false
+          };
+        }
+      }
+
+      // 3. Almost ready: missing 1-2 total reps or >=50% sets at repMax
+      const targetTotal = ex.sets * ex.repMax;
+      const actualTotal = repsArr.reduce((a, b) => a + b, 0);
+      if ((targetTotal - actualTotal <= 2 && actualTotal > 0) || (repsArr.length > 0 && atMaxCount / repsArr.length >= 0.5)) {
+        return {
+          status: "almost",
+          label: "Почти готово",
+          badgeClass: "badge-almost",
+          hint: `Осталось дожать ${Math.max(1, targetTotal - actualTotal)} повт. до повышения веса`,
+          avgReps,
+          pctToMax,
+          canIncrease: false
+        };
+      }
+
+      // 4. Normal working progression
+      return {
+        status: "working",
+        label: "Набор повторений",
+        badgeClass: "badge-working",
+        hint: `Цель: закрыть ${ex.sets}×${ex.repMax} с весом ${cfg.weight} кг`,
+        avgReps,
+        pctToMax,
+        canIncrease: false
+      };
+    }
+
+    function getReadyExercises() {
+      return ALL_EXERCISES.filter(ex => evaluateProgression(ex.id).status === "ready");
+    }
+
+    function getTotalWeightGain() {
+      let total = 0;
+      ALL_EXERCISES.forEach(ex => {
+        const cfg = getExConfig(ex.id);
+        if (ex.startWeight > 0 && cfg.weight > ex.startWeight) {
+          total += (cfg.weight - ex.startWeight);
+        }
+      });
+      return Math.round(total * 10) / 10;
+    }
+
+    function roundW(n) {
+      return Math.round(n * 10) / 10;
+    }
+
+    function applyWeightIncrease(exId) {
+      const cfg = getExConfig(exId);
+      const nextW = roundW(cfg.weight + cfg.step);
+      state.data.exConfig[exId] = { ...cfg, weight: nextW };
+      // If active workout has this exercise, update uncompleted sets
+      if (state.data.active && state.data.active.sets[exId]) {
+        state.data.active.sets[exId].forEach(s => {
+          if (!s.done) s.weight = nextW;
+        });
+      }
+      persist();
+      haptic("success");
+      showToast(`${EX_MAP[exId].name}: новый вес ${nextW} кг 🔥`);
+      render();
+    }
+
+    /* =========================================================================
+       5. NAVIGATION & TOAST
+       ========================================================================= */
+    function switchTab(tab, opts = {}) {
+      haptic("light");
+      state.tab = tab;
+      if (opts.dayId) state.workoutDayId = opts.dayId;
+      if (opts.filter) state.progressFilter = opts.filter;
+      if (opts.exId) {
+        state.selectedExId = opts.exId;
+        state.selectedPointIdx = null;
+      }
+      document.querySelectorAll(".nav-btn").forEach(b => {
+        b.classList.toggle("active", b.dataset.tab === tab);
+      });
+      render();
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      clearTimeout(window._toastT);
+      window._toastT = setTimeout(() => t.classList.remove("show"), 2500);
+    }
+
+    function openModal(html) {
+      document.getElementById("modal-sheet").innerHTML = `<div class="sheet-handle"></div>` + html;
+      document.getElementById("modal-root").classList.remove("hidden");
+    }
+
+    function closeModal() {
+      document.getElementById("modal-root").classList.add("hidden");
+    }
+
+    function formatDateShort(iso) {
+      try {
+        return new Date(iso).toLocaleDateString("ru-RU", { day: "numeric", month: "short" });
+      } catch (_) { return iso; }
+    }
+
+    function formatMMSS(sec) {
+      const m = Math.floor(sec / 60);
+      const s = sec % 60;
+      return `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+    }
+
+    /* =========================================================================
+       6. RENDER ROUTER
+       ========================================================================= */
+    function render() {
+      const el = document.getElementById("main-view");
+      el.classList.remove("fade-in");
+      void el.offsetWidth;
+      el.classList.add("fade-in");
+
+      if (state.tab === "home") el.innerHTML = renderHome();
+      else if (state.tab === "workout") el.innerHTML = renderWorkout();
+      else if (state.tab === "progress") el.innerHTML = renderProgress();
+      else if (state.tab === "grip") el.innerHTML = renderGrip();
+      else if (state.tab === "more") el.innerHTML = renderMore();
+    }
+
+    /* =========================================================================
+       TAB 1: ГЛАВНАЯ (HOME)
+       ========================================================================= */
+    function renderHome() {
+      const userName = tg?.initDataUnsafe?.user?.first_name || "Атлет";
+      const readyList = getReadyExercises();
+      const active = state.data.active;
+      const heroDayId = active ? active.dayId : state.data.meta.nextDay;
+      const heroDay = PROGRAM.find(d => d.id === heroDayId) || PROGRAM[0];
+      const totalSessions = state.data.sessions.length;
+      const gain = getTotalWeightGain();
+
+      let doneSets = 0, totalSets = 0;
+      heroDay.groups.forEach(g => g.exercises.forEach(ex => {
+        totalSets += ex.sets;
+        if (active && active.dayId === heroDay.id && active.sets[ex.id]) {
+          doneSets += active.sets[ex.id].filter(s => s.done).length;
+        }
+      }));
+      const pct = totalSets ? Math.round((doneSets / totalSets) * 100) : 0;
+
+      return `
+        <div class="stack-md">
+          <!-- Greeting -->
+          <div>
+            <h1 class="h1">Привет, ${userName}.</h1>
+            <p class="muted" style="margin-top:4px;">Управляй тренировками, весами и прогрессией</p>
+          </div>
+
+          <!-- Dynamic Progression Banner (like Advent Calendar reference) -->
+          <button class="banner-card card-tap" onclick="switchTab('progress', { filter: '${readyList.length ? "ready" : "all"}' })">
+            <div class="row" style="gap:12px;min-width:0;">
+              <div style="width:40px;height:40px;border-radius:14px;background:rgba(246,184,213,0.16);border:1px solid rgba(246,184,213,0.28);display:flex;align-items:center;justify-content:center;flex-shrink:0;color:var(--pink-1);">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+              </div>
+              <div style="min-width:0;">
+                <div style="font-weight:800;font-size:14px;color:#fff;">
+                  ${readyList.length ? `Готово к докидке: ${readyList.length} упр.` : "План прогрессии готов"}
+                </div>
+                <div class="muted" style="white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                  ${readyList.length ? readyList.slice(0, 2).map(e => e.name).join(", ") : "Отслеживай графики весов и цели"}
+                </div>
+              </div>
+            </div>
+            <span style="color:var(--pink-1);font-size:18px;font-weight:700;">→</span>
+          </button>
+
+          <!-- Hero Workout Card -->
+          <section class="hero-card">
+            <div class="row-between" style="margin-bottom:12px;">
+              <span class="muted">${active ? "Активная тренировка" : "Следующая тренировка"}</span>
+              <span class="badge badge-ready">
+                <span class="dot" style="background:var(--emerald);box-shadow:0 0 6px var(--emerald);"></span>
+                ${active ? "Активна" : "Готова"}
+              </span>
+            </div>
+
+            <div class="row-between" style="margin-bottom:16px;">
+              <div>
+                <div class="tabular" style="font-size:36px;font-weight:800;line-height:1;letter-spacing:-0.03em;">
+                  ${active ? `${pct}%` : `День ${heroDay.id}`}
+                </div>
+                <div style="font-size:14px;font-weight:700;margin-top:8px;color:rgba(255,255,255,0.9);">
+                  ${heroDay.short} • ${heroDay.sub}
+                </div>
+              </div>
+              <svg width="74" height="54" viewBox="0 0 92 66" fill="none" style="flex-shrink:0;filter:drop-shadow(0 0 12px rgba(255,255,255,0.35));">
+                <circle cx="46" cy="33" r="15" stroke="#FFFFFF" stroke-width="3" />
+                <ellipse cx="46" cy="33" rx="39" ry="11" transform="rotate(-16 46 33)" stroke="#FFFFFF" stroke-width="2.6" />
+                <circle cx="11" cy="43" r="3" fill="#f6b8d5" />
+                <circle cx="81" cy="23" r="3" fill="#f6b8d5" />
+              </svg>
+            </div>
+
+            <div class="row-between muted" style="padding-bottom:12px;margin-bottom:12px;border-bottom:1px solid rgba(255,255,255,0.10);">
+              <span>${totalSets} подходов • прирост +${gain} кг</span>
+              <span>${totalSessions} трен.</span>
+            </div>
+
+            <div class="row" style="gap:8px;margin-bottom:16px;font-size:12px;color:rgba(255,255,255,0.75);">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#f6b8d5" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
+              <span>${Store.isCloud() ? "Telegram CloudStorage активен" : "Локальное хранилище (браузер)"}</span>
+            </div>
+
+            <button class="btn-primary" onclick="startWorkout(${heroDay.id})">
+              <span>${active ? "Продолжить тренировку" : "Начать тренировку"}</span>
+              <span>→</span>
+            </button>
+          </section>
+
+          <!-- 2x2 Bento Grid -->
+          <section class="grid-2">
+            ${PROGRAM.map(d => {
+              const readyInDay = readyList.filter(e => e.dayId === d.id).length;
+              return `
+                <button class="card card-tap" style="text-align:left;display:flex;flex-direction:column;justify-content:space-between;min-height:112px;" onclick="switchTab('workout', { dayId: ${d.id} })">
+                  <div class="row-between" style="width:100%;margin-bottom:10px;">
+                    <span class="badge ${readyInDay ? "badge-ready" : "badge-base"}" style="font-size:10.5px;">
+                      ${readyInDay ? `↑ +${readyInDay} упр.` : `День ${d.id}`}
+                    </span>
+                    <span class="dim">→</span>
+                  </div>
+                  <div>
+                    <div class="h3">${d.short}</div>
+                    <div class="dim" style="margin-top:3px;">${d.sub}</div>
+                  </div>
+                </button>
+              `;
+            }).join("")}
+
+            <button class="card card-tap" style="text-align:left;display:flex;flex-direction:column;justify-content:space-between;min-height:112px;" onclick="switchTab('grip')">
+              <div class="row-between" style="width:100%;margin-bottom:10px;">
+                <span class="badge badge-working" style="font-size:10.5px;">100 кг</span>
+                <span class="dim">→</span>
+              </div>
+              <div>
+                <div class="h3">Хват дома</div>
+                <div class="dim" style="margin-top:3px;">Рекорд удержания: ${state.data.grip.bestHoldSec}с</div>
+              </div>
+            </button>
+          </section>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       TAB 2: ТРЕНИРОВКА (WORKOUT)
+       ========================================================================= */
+    function ensureActiveDraft(dayId) {
+      if (!state.data.active || state.data.active.dayId !== dayId) {
+        const day = PROGRAM.find(d => d.id === dayId) || PROGRAM[0];
+        const setsMap = {};
+        day.groups.forEach(g => g.exercises.forEach(ex => {
+          const cfg = getExConfig(ex.id);
+          const logs = getExLogs(ex.id);
+          const lastReps = logs.length ? logs[logs.length - 1].reps : [];
+          setsMap[ex.id] = Array.from({ length: ex.sets }, (_, i) => ({
+            weight: cfg.weight,
+            reps: lastReps[i] !== undefined ? lastReps[i] : ex.repMin,
+            done: false
+          }));
+        }));
+        state.data.active = { dayId, startedAt: Date.now(), sets: setsMap };
+        persist();
+      }
+      return state.data.active;
+    }
+
+    function startWorkout(dayId) {
+      ensureActiveDraft(dayId);
+      switchTab("workout", { dayId });
+    }
+
+    function renderWorkout() {
+      const day = PROGRAM.find(d => d.id === state.workoutDayId) || PROGRAM[0];
+      const draft = ensureActiveDraft(day.id);
+
+      let doneCount = 0, totalCount = 0;
+      day.groups.forEach(g => g.exercises.forEach(ex => {
+        const arr = draft.sets[ex.id] || [];
+        totalCount += arr.length;
+        doneCount += arr.filter(s => s.done).length;
+      }));
+      const pct = totalCount ? Math.round((doneCount / totalCount) * 100) : 0;
+
+      return `
+        <div class="stack-md">
+          <!-- Day Switcher -->
+          <div class="segmented">
+            ${PROGRAM.map(d => `
+              <button class="seg-btn ${d.id === day.id ? "active" : ""}" onclick="switchTab('workout', { dayId: ${d.id} })">
+                ${d.short}
+              </button>
+            `).join("")}
+          </div>
+
+          <!-- Progress Header -->
+          <div class="card">
+            <div class="row-between" style="margin-bottom:8px;">
+              <div>
+                <div style="font-size:11px;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:var(--pink-1);">${day.title}</div>
+                <div class="muted" style="margin-top:2px;">Подходы: <strong style="color:#fff;">${doneCount} / ${totalCount}</strong></div>
+              </div>
+              <button class="btn-soft" style="padding:7px 10px;font-size:12px;" onclick="startRest(${state.data.meta.restDefault})">
+                ⏱ Таймер
+              </button>
+            </div>
+            <div class="pbar"><div class="pbar-fill" style="width:${pct}%;"></div></div>
+          </div>
+
+          <!-- Groups & Exercises -->
+          ${day.groups.map(g => `
+            <div class="stack-sm">
+              <div class="row" style="gap:8px;padding:2px 4px;">
+                <span>${g.emoji}</span>
+                <span style="font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:0.08em;color:rgba(255,255,255,0.85);">${g.name}</span>
+              </div>
+
+              ${g.exercises.map(ex => {
+                const cfg = getExConfig(ex.id);
+                const prog = evaluateProgression(ex.id);
+                const logs = getExLogs(ex.id);
+                const lastLog = logs.length ? logs[logs.length - 1] : null;
+                const sets = draft.sets[ex.id] || [];
+                const closedToday = sets.length > 0 && sets.every(s => s.done && Number(s.reps) >= ex.repMax);
+
+                return `
+                  <div class="card">
+                    <div class="row-between" style="align-items:flex-start;margin-bottom:6px;">
+                      <div style="min-width:0;">
+                        <div class="h3" style="line-height:1.3;">
+                          <span style="color:var(--pink-1);">${ex.num}.</span> ${ex.name}
+                        </div>
+                        <div class="dim" style="margin-top:3px;">
+                          Цель: ${ex.sets}×${ex.repMin === ex.repMax ? ex.repMin : `${ex.repMin}-${ex.repMax}`} • шаг +${cfg.step} кг
+                          ${ex.note ? ` • ${ex.note}` : ""}
+                        </div>
+                      </div>
+                      <button class="badge ${prog.badgeClass}" onclick="switchTab('progress', { exId: '${ex.id}' })">
+                        ${prog.status === "ready" ? `↑ +${cfg.step} кг` : prog.label}
+                      </button>
+                    </div>
+
+                    ${lastLog ? `
+                      <div style="font-size:11.5px;color:var(--text-muted);background:rgba(255,255,255,0.04);padding:6px 10px;border-radius:10px;margin-bottom:8px;">
+                        Прошлый раз: <strong style="color:#fff;">${lastLog.weight} кг × ${lastLog.reps.join(", ")}</strong>
+                      </div>
+                    ` : ""}
+
+                    ${prog.status === "ready" ? `
+                      <div class="row-between" style="background:rgba(52,211,153,0.12);border:1px solid rgba(52,211,153,0.28);padding:8px 10px;border-radius:12px;margin-bottom:8px;">
+                        <span style="font-size:11.5px;color:#a7f3d0;font-weight:600;">Можно докинуть сегодня!</span>
+                        <button class="btn-emerald" onclick="applyWeightIncrease('${ex.id}')">Применить +${cfg.step} кг</button>
+                      </div>
+                    ` : ""}
+
+                    <!-- Table header -->
+                    <div class="set-row" style="border-top:none;padding:2px 0 4px;">
+                      <div class="dim" style="text-align:center;">#</div>
+                      <div class="dim" style="text-align:center;">Вес (кг)</div>
+                      <div class="dim" style="text-align:center;">Повторы</div>
+                      <div class="dim" style="text-align:center;">✓</div>
+                    </div>
+
+                    ${sets.map((s, idx) => `
+                      <div class="set-row">
+                        <div class="set-num">${idx + 1}</div>
+                        <div class="stepper">
+                          <button class="step-btn" onclick="adjustSet('${ex.id}', ${idx}, 'weight', -${cfg.step})">−</button>
+                          <input class="step-input tabular" type="number" step="0.5" value="${s.weight}" onchange="setDirect('${ex.id}', ${idx}, 'weight', this.value)" />
+                          <button class="step-btn" onclick="adjustSet('${ex.id}', ${idx}, 'weight', ${cfg.step})">+</button>
+                        </div>
+                        <div class="stepper">
+                          <button class="step-btn" onclick="adjustSet('${ex.id}', ${idx}, 'reps', -1)">−</button>
+                          <input class="step-input tabular" type="number" step="1" value="${s.reps}" onchange="setDirect('${ex.id}', ${idx}, 'reps', this.value)" />
+                          <button class="step-btn" onclick="adjustSet('${ex.id}', ${idx}, 'reps', 1)">+</button>
+                        </div>
+                        <button class="check-btn ${s.done ? "done" : ""}" onclick="toggleSetDone('${ex.id}', ${idx})">
+                          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                        </button>
+                      </div>
+                    `).join("")}
+
+                    ${closedToday ? `
+                      <div style="margin-top:8px;padding:8px 10px;border-radius:12px;background:rgba(52,211,153,0.14);border:1px solid rgba(52,211,153,0.32);color:#6ee7b7;font-size:12px;font-weight:700;text-align:center;">
+                        🎉 Диапазон закрыт! В следующий раз +${cfg.step} кг
+                      </div>
+                    ` : ""}
+                  </div>
+                `;
+              }).join("")}
+            </div>
+          `).join("")}
+
+          <button class="btn-primary" onclick="finishWorkout()">
+            <span>Завершить тренировку</span>
+            <span>✓</span>
+          </button>
+        </div>
+      `;
+    }
+
+    function adjustSet(exId, idx, field, delta) {
+      haptic("light");
+      const s = state.data.active?.sets?.[exId]?.[idx];
+      if (!s) return;
+      s[field] = Math.max(0, roundW((Number(s[field]) || 0) + delta));
+      persist();
+      render();
+    }
+
+    function setDirect(exId, idx, field, val) {
+      const s = state.data.active?.sets?.[exId]?.[idx];
+      if (!s) return;
+      s[field] = Math.max(0, roundW(parseFloat(val) || 0));
+      persist();
+    }
+
+    function toggleSetDone(exId, idx) {
+      haptic("light");
+      const s = state.data.active?.sets?.[exId]?.[idx];
+      if (!s) return;
+      s.done = !s.done;
+      persist();
+      if (s.done) startRest(state.data.meta.restDefault);
+      render();
+    }
+
+    function finishWorkout() {
+      const draft = state.data.active;
+      if (!draft) return;
+      const day = PROGRAM.find(d => d.id === draft.dayId) || PROGRAM[0];
+      const nowIso = new Date().toISOString();
+
+      let tonnage = 0, setsDone = 0, exCount = 0;
+      const newlyReady = [];
+      const prs = [];
+
+      day.groups.forEach(g => g.exercises.forEach(ex => {
+        const doneSets = (draft.sets[ex.id] || []).filter(s => s.done);
+        if (doneSets.length === 0) return;
+
+        exCount++;
+        setsDone += doneSets.length;
+        const maxW = Math.max(...doneSets.map(s => Number(s.weight) || 0));
+        const repsArr = doneSets.map(s => Number(s.reps) || 0);
+        doneSets.forEach(s => { tonnage += (Number(s.weight) || 0) * (Number(s.reps) || 0); });
+
+        // Check PR
+        const prevLogs = getExLogs(ex.id);
+        const prevMax = prevLogs.length ? Math.max(...prevLogs.map(l => l.weight)) : 0;
+        if (maxW > prevMax && prevLogs.length > 0) prs.push(`${ex.name} (${maxW} кг)`);
+
+        // Save exercise log
+        if (!state.data.exLogs[ex.id]) state.data.exLogs[ex.id] = [];
+        state.data.exLogs[ex.id].push({ date: nowIso, weight: maxW, reps: repsArr });
+        if (state.data.exLogs[ex.id].length > 30) state.data.exLogs[ex.id] = state.data.exLogs[ex.id].slice(-30);
+
+        // Update current working weight if higher or newly entered
+        const cfg = getExConfig(ex.id);
+        if (maxW > 0 && (cfg.weight === 0 || maxW > cfg.weight)) {
+          state.data.exConfig[ex.id] = { ...cfg, weight: maxW };
+        }
+
+        if (evaluateProgression(ex.id).status === "ready") {
+          newlyReady.push(ex);
+        }
+      }));
+
+      if (setsDone === 0) {
+        showToast("Отметь хотя бы один подход");
+        return;
+      }
+
+      state.data.sessions.unshift({
+        id: Date.now(),
+        date: nowIso,
+        dayId: day.id,
+        title: day.title,
+        tonnage: Math.round(tonnage),
+        setsDone,
+        exercisesCount: exCount
+      });
+      if (state.data.sessions.length > 50) state.data.sessions = state.data.sessions.slice(0, 50);
+
+      state.data.meta.nextDay = day.id === 1 ? 2 : day.id === 2 ? 3 : 1;
+      state.data.active = null;
+      stopRest();
+      persist();
+      haptic("success");
+
+      openModal(`
+        <div class="stack-md">
+          <div style="text-align:center;">
+            <div style="font-size:32px;">🔥</div>
+            <h2 class="h2" style="margin-top:6px;">Тренировка завершена!</h2>
+            <p class="muted">${day.title}</p>
+          </div>
+          <div class="grid-3">
+            <div class="card" style="text-align:center;padding:12px;">
+              <div class="h2 tabular" style="color:var(--pink-1);">${Math.round(tonnage)}</div>
+              <div class="dim">Тоннаж (кг)</div>
+            </div>
+            <div class="card" style="text-align:center;padding:12px;">
+              <div class="h2 tabular">${setsDone}</div>
+              <div class="dim">Подходов</div>
+            </div>
+            <div class="card" style="text-align:center;padding:12px;">
+              <div class="h2 tabular" style="color:var(--emerald);">${newlyReady.length}</div>
+              <div class="dim">Докинуть</div>
+            </div>
+          </div>
+          ${prs.length ? `<div class="card" style="padding:12px;"><div style="font-weight:700;color:#fde68a;margin-bottom:4px;">🏆 Новые рекорды:</div><div class="muted">${prs.join(" • ")}</div></div>` : ""}
+          ${newlyReady.length ? `<div class="card" style="padding:12px;"><div style="font-weight:700;color:#6ee7b7;margin-bottom:4px;">↑ Готово к повышению веса:</div><div class="muted">${newlyReady.map(e => `${e.name} (+${getExConfig(e.id).step} кг)`).join("<br/>")}</div></div>` : ""}
+          <button class="btn-primary" onclick="closeModal();switchTab('progress');">Открыть прогрессию →</button>
+        </div>
+      `);
+    }
+
+    /* =========================================================================
+       REST TIMER
+       ========================================================================= */
+    let restInterval = null;
+    let restSec = 0;
+
+    function startRest(seconds) {
+      restSec = seconds;
+      document.getElementById("rest-bar").classList.remove("hidden");
+      document.getElementById("rest-display").textContent = formatMMSS(restSec);
+      clearInterval(restInterval);
+      restInterval = setInterval(() => {
+        restSec--;
+        if (restSec <= 0) {
+          stopRest();
+          haptic("success");
+          playBeep();
+          showToast("Отдых завершён — к следующему подходу!");
+        } else {
+          document.getElementById("rest-display").textContent = formatMMSS(restSec);
+        }
+      }, 1000);
+    }
+
+    function stopRest() {
+      clearInterval(restInterval);
+      restInterval = null;
+      document.getElementById("rest-bar").classList.add("hidden");
+    }
+
+    /* =========================================================================
+       TAB 3: ПРОГРЕСС (CHARTS, PROGRESSION BUILDER, LIST)
+       ========================================================================= */
+    function renderProgress() {
+      const readyList = getReadyExercises();
+      const gain = getTotalWeightGain();
+      const selectedEx = EX_MAP[state.selectedExId] || ALL_EXERCISES[0];
+      const cfg = getExConfig(selectedEx.id);
+      const prog = evaluateProgression(selectedEx.id);
+      const logs = getExLogs(selectedEx.id);
+
+      const filtered = ALL_EXERCISES.filter(ex => {
+        if (state.progressFilter === "ready") return evaluateProgression(ex.id).status === "ready";
+        if (state.progressFilter === "1") return ex.dayId === 1;
+        if (state.progressFilter === "2") return ex.dayId === 2;
+        if (state.progressFilter === "3") return ex.dayId === 3;
+        return true;
+      });
+
+      // Build Roadmap steps from current weight to goal
+      const roadmap = [];
+      if (cfg.step > 0 && cfg.goal > cfg.weight) {
+        let cur = cfg.weight;
+        let guard = 0;
+        while (cur < cfg.goal && guard < 12) {
+          roadmap.push(roundW(cur));
+          cur = roundW(cur + cfg.step);
+          guard++;
+        }
+        roadmap.push(roundW(cfg.goal));
+      } else {
+        roadmap.push(roundW(cfg.weight));
+      }
+
+      const goalPct = cfg.goal > selectedEx.startWeight
+        ? Math.max(0, Math.min(100, Math.round(((cfg.weight - selectedEx.startWeight) / (cfg.goal - selectedEx.startWeight)) * 100)))
+        : 100;
+
+      return `
+        <div class="stack-md">
+          <!-- Filters -->
+          <div class="pills-scroll">
+            ${[
+              ["all", "Все"],
+              ["ready", `🔥 Докинуть (${readyList.length})`],
+              ["1", "Верх А"],
+              ["2", "Низ + Плечи"],
+              ["3", "Верх Б"]
+            ].map(([k, label]) => `
+              <button class="pill ${state.progressFilter === k ? "active" : ""}" onclick="state.progressFilter='${k}';render();">
+                ${label}
+              </button>
+            `).join("")}
+          </div>
+
+          <!-- Summary Hero Card -->
+          <section class="hero-card" style="padding:16px 18px;">
+            <div class="row-between" style="margin-bottom:10px;">
+              <span class="muted">Сводка прогрессии</span>
+              <span class="badge badge-ready">+${gain} кг суммарно</span>
+            </div>
+            <div class="grid-3">
+              <div>
+                <div class="h2 tabular" style="color:var(--emerald);">${readyList.length}</div>
+                <div class="dim">Докинуть</div>
+              </div>
+              <div>
+                <div class="h2 tabular">${state.data.sessions.length}</div>
+                <div class="dim">Тренировок</div>
+              </div>
+              <div>
+                <div class="h2 tabular" style="color:var(--pink-1);">${Object.keys(state.data.exLogs).length}</div>
+                <div class="dim">Упр. в базе</div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Interactive SVG Chart Card -->
+          <section class="card stack-sm">
+            <div class="row-between">
+              <div class="h3">График прогрессии</div>
+              <div class="row" style="gap:4px;">
+                ${[
+                  ["weight", "Вес"],
+                  ["e1rm", "1ПМ"],
+                  ["volume", "Объём"]
+                ].map(([m, lbl]) => `
+                  <button class="pill ${state.chartMetric === m ? "active" : ""}" style="padding:5px 9px;font-size:11px;" onclick="state.chartMetric='${m}';state.selectedPointIdx=null;render();">
+                    ${lbl}
+                  </button>
+                `).join("")}
+              </div>
+            </div>
+
+            <!-- Exercise Selector -->
+            <select class="field-select" onchange="state.selectedExId=this.value;state.selectedPointIdx=null;render();">
+              ${PROGRAM.map(d => `
+                <optgroup label="${d.title}">
+                  ${d.groups.flatMap(g => g.exercises).map(ex => `
+                    <option value="${ex.id}" ${ex.id === selectedEx.id ? "selected" : ""}>${ex.name} (${getExConfig(ex.id).weight} кг)</option>
+                  `).join("")}
+                </optgroup>
+              `).join("")}
+            </select>
+
+            <!-- Status & Quick Apply -->
+            <div class="row-between" style="flex-wrap:wrap;gap:8px;">
+              <span class="badge ${prog.badgeClass}">${prog.label}</span>
+              ${prog.canIncrease ? `<button class="btn-emerald" onclick="applyWeightIncrease('${selectedEx.id}')">Применить +${cfg.step} кг</button>` : `<span class="dim">${prog.hint}</span>`}
+            </div>
+
+            <!-- SVG Chart -->
+            ${renderMainChartSVG(selectedEx, cfg, logs)}
+
+            <!-- Selected Point Tooltip -->
+            ${renderPointTooltip(selectedEx, logs)}
+          </section>
+
+          <!-- Progression Builder ("Выстроить прогрессию") -->
+          <section class="card stack-sm">
+            <div class="row-between">
+              <div class="h3">Выстроить прогрессию</div>
+              <button class="btn-soft" style="padding:6px 10px;font-size:11.5px;" onclick="openManualLogModal('${selectedEx.id}')">
+                + Запись вручную
+              </button>
+            </div>
+
+            <div class="grid-2">
+              <div>
+                <div class="dim" style="margin-bottom:5px;">Шаг прибавки (кг)</div>
+                <select class="field-select" onchange="updateExPlan('${selectedEx.id}', 'step', this.value)">
+                  ${[0.5, 1, 1.5, 2, 2.5, 5, 10].map(s => `<option value="${s}" ${cfg.step === s ? "selected" : ""}>+${s} кг</option>`).join("")}
+                </select>
+              </div>
+              <div>
+                <div class="dim" style="margin-bottom:5px;">Целевой вес (кг)</div>
+                <input class="field-input tabular" type="number" step="0.5" value="${cfg.goal}" onchange="updateExPlan('${selectedEx.id}', 'goal', this.value)" />
+              </div>
+            </div>
+
+            <div>
+              <div class="row-between dim" style="margin-bottom:5px;">
+                <span>Дорожная карта к цели (${cfg.goal} кг)</span>
+                <span>${goalPct}%</span>
+              </div>
+              <div class="pbar" style="margin-bottom:8px;"><div class="pbar-fill" style="width:${goalPct}%;"></div></div>
+              <div class="roadmap-scroll">
+                ${roadmap.map((w, i) => `
+                  <span class="road-step ${i === 0 ? "current" : ""}">${w} кг</span>
+                  ${i < roadmap.length - 1 ? `<span class="dim">→</span>` : ""}
+                `).join("")}
+              </div>
+            </div>
+          </section>
+
+          <!-- Exercises List with Sparklines -->
+          <div class="stack-sm">
+            <div class="row-between" style="padding:0 4px;">
+              <div class="h3">Упражнения (${filtered.length})</div>
+              <button class="dim" style="text-decoration:underline;" onclick="toggleDemoData()">
+                ${state.data.meta.hasDemo ? "Очистить демо" : "Загрузить демо-историю"}
+              </button>
+            </div>
+
+            ${filtered.length === 0 ? `
+              <div class="card" style="text-align:center;padding:24px;">
+                <div class="muted">Нет упражнений по этому фильтру.</div>
+              </div>
+            ` : filtered.map(ex => {
+              const c = getExConfig(ex.id);
+              const p = evaluateProgression(ex.id);
+              const exLogs = getExLogs(ex.id);
+              return `
+                <div class="card card-tap" onclick="state.selectedExId='${ex.id}';state.selectedPointIdx=null;render();window.scrollTo({top:180,behavior:'smooth'});">
+                  <div class="row-between" style="align-items:flex-start;margin-bottom:8px;">
+                    <div style="min-width:0;">
+                      <div style="font-weight:700;font-size:13.5px;line-height:1.3;">${ex.groupEmoji} ${ex.name}</div>
+                      <div class="dim" style="margin-top:2px;">${ex.dayShort} • ${c.weight} кг (цель ${c.goal} кг)</div>
+                    </div>
+                    <div style="flex-shrink:0;">${renderSparklineSVG(exLogs, c.weight)}</div>
+                  </div>
+
+                  <div class="row-between" style="gap:8px;margin-bottom:8px;">
+                    <div style="flex:1;">
+                      <div class="row-between dim" style="margin-bottom:3px;">
+                        <span>Повторы: ${p.avgReps || 0} / ${ex.repMax}</span>
+                        <span>${p.pctToMax}%</span>
+                      </div>
+                      <div class="pbar" style="height:5px;"><div class="pbar-fill" style="width:${p.pctToMax}%;"></div></div>
+                    </div>
+                    <span class="badge ${p.badgeClass}">${p.label}</span>
+                  </div>
+
+                  ${p.canIncrease ? `
+                    <button class="btn-emerald" style="width:100%;justify-content:center;" onclick="event.stopPropagation();applyWeightIncrease('${ex.id}')">
+                      Применить +${c.step} кг → ${roundW(c.weight + c.step)} кг
+                    </button>
+                  ` : ""}
+                </div>
+              `;
+            }).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function renderMainChartSVG(ex, cfg, logs) {
+      const W = 360, H = 170, padL = 36, padR = 16, padT = 18, padB = 26;
+      const plotW = W - padL - padR;
+      const plotH = H - padT - padB;
+
+      // Build actual points
+      const metricVal = (l) => {
+        if (state.chartMetric === "e1rm") {
+          const avgR = l.reps.length ? l.reps.reduce((a, b) => a + b, 0) / l.reps.length : ex.repMin;
+          return calcE1RM(l.weight, avgR);
+        }
+        if (state.chartMetric === "volume") return calcSessionVolume(l);
+        return Number(l.weight) || 0;
+      };
+
+      const actualPts = logs.length
+        ? logs.map((l, i) => ({ xIdx: i, val: metricVal(l), log: l, planned: false }))
+        : [{ xIdx: 0, val: state.chartMetric === "weight" ? cfg.weight : 0, log: null, planned: false }];
+
+      // Planned future points (for weight metric)
+      const plannedPts = [];
+      if (state.chartMetric === "weight" && cfg.goal > cfg.weight && cfg.step > 0) {
+        const stepsCount = Math.min(4, Math.ceil((cfg.goal - cfg.weight) / cfg.step));
+        for (let i = 1; i <= stepsCount; i++) {
+          const w = Math.min(cfg.goal, roundW(cfg.weight + cfg.step * i));
+          plannedPts.push({ xIdx: actualPts.length - 1 + i, val: w, planned: true });
+        }
+      }
+
+      const allPts = [...actualPts, ...plannedPts];
+      const vals = allPts.map(p => p.val);
+      const minV = Math.max(0, Math.min(...vals) * 0.9);
+      const maxV = Math.max(minV + 5, Math.max(...vals) * 1.08);
+      const maxX = Math.max(1, allPts.length - 1);
+
+      const getX = (idx) => padL + (idx / maxX) * plotW;
+      const getY = (val) => padT + plotH - ((val - minV) / (maxV - minV)) * plotH;
+
+      const actualPath = actualPts.map((p, i) => `${i === 0 ? "M" : "L"} ${getX(p.xIdx).toFixed(1)} ${getY(p.val).toFixed(1)}`).join(" ");
+      const areaPath = actualPts.length > 1
+        ? `${actualPath} L ${getX(actualPts[actualPts.length - 1].xIdx).toFixed(1)} ${(padT + plotH).toFixed(1)} L ${getX(0).toFixed(1)} ${(padT + plotH).toFixed(1)} Z`
+        : "";
+
+      const plannedPath = plannedPts.length
+        ? `M ${getX(actualPts[actualPts.length - 1].xIdx).toFixed(1)} ${getY(actualPts[actualPts.length - 1].val).toFixed(1)} ` +
+          plannedPts.map(p => `L ${getX(p.xIdx).toFixed(1)} ${getY(p.val).toFixed(1)}`).join(" ")
+        : "";
+
+      const gridLines = [0, 0.5, 1].map(t => {
+        const y = padT + plotH * (1 - t);
+        const v = Math.round((minV + (maxV - minV) * t) * 10) / 10;
+        return `
+          <line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="rgba(255,255,255,0.08)" stroke-dasharray="3 3" />
+          <text x="${padL - 6}" y="${y + 4}" text-anchor="end" fill="rgba(236,226,248,0.45)" font-size="10">${v}</text>
+        `;
+      }).join("");
+
+      return `
+        <svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;overflow:visible;">
+          <defs>
+            <linearGradient id="chartGrad" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stop-color="#f6b8d5" stop-opacity="0.34" />
+              <stop offset="100%" stop-color="#a855f7" stop-opacity="0.0" />
+            </linearGradient>
+          </defs>
+          ${gridLines}
+          ${areaPath ? `<path d="${areaPath}" fill="url(#chartGrad)" />` : ""}
+          ${actualPts.length > 1 ? `<path d="${actualPath}" fill="none" stroke="#f6b8d5" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />` : ""}
+          ${plannedPath ? `<path d="${plannedPath}" fill="none" stroke="rgba(192,132,252,0.75)" stroke-width="2" stroke-dasharray="5 5" stroke-linecap="round" />` : ""}
+
+          ${plannedPts.map(p => `
+            <circle cx="${getX(p.xIdx)}" cy="${getY(p.val)}" r="3.5" fill="#140d22" stroke="#c084fc" stroke-width="1.8" />
+          `).join("")}
+
+          ${actualPts.map((p, i) => {
+            const isSel = state.selectedPointIdx === i || (state.selectedPointIdx === null && i === actualPts.length - 1);
+            return `
+              <g style="cursor:pointer;" onclick="state.selectedPointIdx=${i};render();">
+                <circle cx="${getX(p.xIdx)}" cy="${getY(p.val)}" r="${isSel ? 6 : 4.2}" fill="${isSel ? "#f6b8d5" : "#1a142a"}" stroke="#f6b8d5" stroke-width="2.2" />
+              </g>
+            `;
+          }).join("")}
+
+          <text x="${padL}" y="${H - 6}" fill="rgba(236,226,248,0.45)" font-size="10">
+            ${logs.length ? formatDateShort(logs[0].date) : "Старт"}
+          </text>
+          <text x="${W - padR}" y="${H - 6}" text-anchor="end" fill="rgba(192,132,252,0.8)" font-size="10">
+            ${plannedPts.length ? `Цель ${cfg.goal} кг` : (logs.length ? formatDateShort(logs[logs.length - 1].date) : "")}
+          </text>
+        </svg>
+      `;
+    }
+
+    function renderPointTooltip(ex, logs) {
+      if (!logs.length) {
+        return `<div class="dim" style="text-align:center;">Добавь запись вручную или заверши тренировку, чтобы построить кривую.</div>`;
+      }
+      const idx = state.selectedPointIdx !== null && logs[state.selectedPointIdx] ? state.selectedPointIdx : logs.length - 1;
+      const log = logs[idx];
+      const avgR = log.reps.length ? log.reps.reduce((a, b) => a + b, 0) / log.reps.length : ex.repMin;
+      const e1rm = calcE1RM(log.weight, avgR);
+      const delta = roundW(log.weight - ex.startWeight);
+
+      return `
+        <div style="background:rgba(10,7,18,0.55);border:1px solid rgba(246,184,213,0.18);border-radius:14px;padding:10px 12px;font-size:12px;">
+          <div class="row-between" style="margin-bottom:3px;">
+            <strong style="color:var(--pink-1);">${formatDateShort(log.date)}</strong>
+            <span class="dim">1ПМ: <strong style="color:#fff;">${e1rm} кг</strong> • от старта: <strong style="color:${delta >= 0 ? "#6ee7b7" : "#fb7185"};">${delta >= 0 ? "+" : ""}${delta} кг</strong></span>
+          </div>
+          <div style="color:#fff;font-weight:600;">${log.weight} кг: ${log.reps.join(", ")}</div>
+        </div>
+      `;
+    }
+
+    function renderSparklineSVG(logs, fallbackW) {
+      const vals = logs.length >= 2 ? logs.slice(-6).map(l => l.weight) : [fallbackW, fallbackW];
+      const min = Math.min(...vals), max = Math.max(...vals);
+      const span = Math.max(1, max - min);
+      const pts = vals.map((v, i) => {
+        const x = (i / (vals.length - 1)) * 56 + 2;
+        const y = 20 - ((v - min) / span) * 16 + 2;
+        return `${x.toFixed(1)},${y.toFixed(1)}`;
+      }).join(" ");
+      return `
+        <svg width="60" height="24" viewBox="0 0 60 24">
+          <polyline fill="none" stroke="#f6b8d5" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" points="${pts}" />
+        </svg>
+      `;
+    }
+
+    function updateExPlan(exId, field, val) {
+      const cfg = getExConfig(exId);
+      const num = parseFloat(val);
+      if (isNaN(num) || num <= 0) return;
+      state.data.exConfig[exId] = { ...cfg, [field]: num };
+      persist();
+      haptic("light");
+      render();
+    }
+
+    function openManualLogModal(exId) {
+      const ex = EX_MAP[exId];
+      const cfg = getExConfig(exId);
+      const today = new Date().toISOString().slice(0, 10);
+      openModal(`
+        <div class="stack-sm">
+          <h3 class="h3">Внести запись вручную</h3>
+          <div class="muted">${ex.name}</div>
+          <div>
+            <div class="dim" style="margin-bottom:4px;">Дата</div>
+            <input id="ml-date" class="field-input" type="date" value="${today}" />
+          </div>
+          <div>
+            <div class="dim" style="margin-bottom:4px;">Вес (кг)</div>
+            <input id="ml-weight" class="field-input tabular" type="number" step="0.5" value="${cfg.weight}" />
+          </div>
+          <div>
+            <div class="dim" style="margin-bottom:4px;">Повторения через запятую (например: ${Array(ex.sets).fill(ex.repMax).join(", ")})</div>
+            <input id="ml-reps" class="field-input" type="text" value="${Array(ex.sets).fill(ex.repMax).join(", ")}" />
+          </div>
+          <div class="grid-2" style="margin-top:6px;">
+            <button class="btn-soft" onclick="closeModal()">Отмена</button>
+            <button class="btn-primary" onclick="saveManualLog('${exId}')">Сохранить</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function saveManualLog(exId) {
+      const dateStr = document.getElementById("ml-date").value || new Date().toISOString().slice(0, 10);
+      const weight = Math.max(0, parseFloat(document.getElementById("ml-weight").value) || 0);
+      const repsRaw = document.getElementById("ml-reps").value;
+      const reps = repsRaw.split(/[\s,;]+/).map(n => parseInt(n, 10)).filter(n => !isNaN(n) && n > 0);
+      if (!reps.length) { showToast("Введи повторения"); return; }
+
+      if (!state.data.exLogs[exId]) state.data.exLogs[exId] = [];
+      state.data.exLogs[exId].push({ date: new Date(dateStr).toISOString(), weight, reps });
+      state.data.exLogs[exId].sort((a, b) => new Date(a.date) - new Date(b.date));
+
+      const cfg = getExConfig(exId);
+      if (weight > 0) state.data.exConfig[exId] = { ...cfg, weight };
+
+      persist();
+      haptic("success");
+      closeModal();
+      showToast("Запись добавлена в график");
+      render();
+    }
+
+    function toggleDemoData() {
+      haptic("light");
+      if (state.data.meta.hasDemo) {
+        Object.keys(state.data.exLogs).forEach(k => {
+          state.data.exLogs[k] = state.data.exLogs[k].filter(l => !l.demo);
+          if (!state.data.exLogs[k].length) delete state.data.exLogs[k];
+        });
+        state.data.sessions = state.data.sessions.filter(s => !s.demo);
+        state.data.meta.hasDemo = false;
+        persist();
+        showToast("Демо-история очищена");
+        render();
+        return;
+      }
+
+      const daysAgo = (n) => new Date(Date.now() - n * 86400000).toISOString();
+      const demoLogs = {
+        d3_e1: [
+          { date: daysAgo(21), weight: 55, reps: [9, 9, 8, 8], demo: true },
+          { date: daysAgo(14), weight: 57.5, reps: [9, 9, 9, 8], demo: true },
+          { date: daysAgo(7), weight: 57.5, reps: [10, 10, 10, 10], demo: true }
+        ],
+        d1_e1: [
+          { date: daysAgo(18), weight: 18.5, reps: [8, 8, 8], demo: true },
+          { date: daysAgo(11), weight: 18.5, reps: [10, 9, 9], demo: true },
+          { date: daysAgo(4), weight: 18.5, reps: [10, 10, 10], demo: true }
+        ],
+        d2_e1: [
+          { date: daysAgo(16), weight: 60, reps: [8, 8, 7, 7], demo: true },
+          { date: daysAgo(9), weight: 60, reps: [8, 8, 8, 7], demo: true }
+        ],
+        d1_e6: [
+          { date: daysAgo(20), weight: 30, reps: [10, 10, 9], demo: true },
+          { date: daysAgo(13), weight: 30, reps: [10, 10, 9], demo: true },
+          { date: daysAgo(6), weight: 30, reps: [10, 10, 9], demo: true }
+        ]
+      };
+      Object.entries(demoLogs).forEach(([k, arr]) => {
+        state.data.exLogs[k] = [...(state.data.exLogs[k] || []), ...arr];
+      });
+      state.data.sessions.unshift(
+        { id: 9001, date: daysAgo(4), dayId: 1, title: "День 1 • ВЕРХ А", tonnage: 6420, setsDone: 25, exercisesCount: 8, demo: true },
+        { id: 9002, date: daysAgo(7), dayId: 3, title: "День 3 • ВЕРХ Б", tonnage: 7150, setsDone: 30, exercisesCount: 10, demo: true }
+      );
+      state.data.meta.hasDemo = true;
+      persist();
+      showToast("Демо-история загружена! Проверь графики и бейджи");
+      render();
+    }
+
+    /* =========================================================================
+       TAB 4: ХВАТ (HOME GRIP BLOCK — 100 KG EXPANDER)
+       ========================================================================= */
+    let holdTimer = null, holdSec = 0, holdRunning = false;
+
+    function renderGrip() {
+      const g = state.data.grip;
+      const pct = Math.min(100, Math.round((holdSec / 20) * 100));
+
+      return `
+        <div class="stack-md">
+          <div>
+            <h1 class="h2">Домашний блок • Хват</h1>
+            <p class="muted" style="margin-top:3px;">Эспандер 100 кг • Через 2-3 часа после зала или в дни отдыха</p>
+          </div>
+
+          <!-- Сила -->
+          <div class="card stack-sm">
+            <div class="row-between">
+              <div class="h3">🔴 Сила</div>
+              <span class="dim">После Низа + 1-2 дня отдыха</span>
+            </div>
+
+            <div>
+              <div class="muted" style="margin-bottom:6px;">Силовые сжатия — 3×8-12</div>
+              <div class="grid-3">
+                ${g.draft.s1.map((d, i) => `
+                  <button class="btn-soft" style="${d ? "background:var(--pink-1);color:var(--pink-text);border-color:transparent;" : ""}" onclick="toggleGrip('s1',${i})">
+                    ${d ? "✓ " : ""}Сет ${i + 1}
+                  </button>
+                `).join("")}
+              </div>
+            </div>
+
+            <div>
+              <div class="muted" style="margin-bottom:6px;">Удержание — 2×макс (15-20 сек)</div>
+              <div class="grid-2" style="margin-bottom:10px;">
+                ${g.draft.s2.map((d, i) => `
+                  <button class="btn-soft" style="${d ? "background:var(--pink-1);color:var(--pink-text);border-color:transparent;" : ""}" onclick="toggleGrip('s2',${i})">
+                    ${d ? "✓ " : ""}Подход ${i + 1}
+                  </button>
+                `).join("")}
+              </div>
+
+              <!-- Stopwatch -->
+              <div style="background:rgba(10,7,18,0.55);border:1px solid rgba(255,255,255,0.10);border-radius:16px;padding:12px;">
+                <div class="row-between" style="margin-bottom:8px;">
+                  <div>
+                    <div class="tabular" id="hold-display" style="font-size:26px;font-weight:800;color:var(--pink-1);">${holdSec} сек</div>
+                    <div class="dim">Лучшее время: <strong style="color:#fff;">${g.bestHoldSec} сек</strong></div>
+                  </div>
+                  <div class="row" style="gap:6px;">
+                    <button class="btn-primary" style="width:auto;padding:10px 16px;" onclick="toggleHold()">
+                      ${holdRunning ? "Стоп" : "Старт"}
+                    </button>
+                    <button class="btn-soft" onclick="resetHold()">↺</button>
+                  </div>
+                </div>
+                <div class="pbar"><div class="pbar-fill" style="width:${pct}%;"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Пампинг -->
+          <div class="card stack-sm">
+            <div class="row-between">
+              <div class="h3">🟢 Пампинг</div>
+              <span class="dim">1-2 дня отдыха</span>
+            </div>
+            <div class="muted">Быстрые сжатия — 3×25-30</div>
+            <div class="grid-3">
+              ${g.draft.p1.map((d, i) => `
+                <button class="btn-soft" style="${d ? "background:var(--pink-1);color:var(--pink-text);border-color:transparent;" : ""}" onclick="toggleGrip('p1',${i})">
+                  ${d ? "✓ " : ""}Сет ${i + 1}
+                </button>
+              `).join("")}
+            </div>
+          </div>
+
+          <!-- Восстановление -->
+          <div class="card stack-sm">
+            <div class="row-between">
+              <div class="h3">⚪ Восстановление</div>
+              <span class="dim">1-2 дня перед Верх А/Б</span>
+            </div>
+            <div class="muted">Полный отдых связок без эспандера</div>
+            <button class="btn-soft" onclick="saveGripLog('Восстановление', 'Полный отдых связок')">Отметить день отдыха</button>
+          </div>
+
+          <button class="btn-primary" onclick="saveGripSession()">Сохранить тренировку хвата ✓</button>
+        </div>
+      `;
+    }
+
+    function toggleGrip(k, i) {
+      haptic("light");
+      state.data.grip.draft[k][i] = !state.data.grip.draft[k][i];
+      persist();
+      render();
+    }
+
+    function toggleHold() {
+      haptic("light");
+      if (holdRunning) {
+        clearInterval(holdTimer);
+        holdRunning = false;
+        if (holdSec > state.data.grip.bestHoldSec) {
+          state.data.grip.bestHoldSec = holdSec;
+          persist();
+          haptic("success");
+          showToast(`Новый рекорд удержания: ${holdSec} сек 🔥`);
+        }
+      } else {
+        holdRunning = true;
+        holdTimer = setInterval(() => {
+          holdSec++;
+          if (holdSec === 15) { haptic("warning"); playBeep(); }
+          if (holdSec === 20) { haptic("success"); playBeep(); }
+          const el = document.getElementById("hold-display");
+          if (el) el.textContent = `${holdSec} сек`;
+        }, 1000);
+      }
+      render();
+    }
+
+    function resetHold() {
+      clearInterval(holdTimer);
+      holdRunning = false;
+      holdSec = 0;
+      render();
+    }
+
+    function saveGripLog(mode, detail) {
+      state.data.grip.logs.unshift({ id: Date.now(), date: new Date().toISOString(), mode, detail });
+      if (state.data.grip.logs.length > 30) state.data.grip.logs = state.data.grip.logs.slice(0, 30);
+      persist();
+      haptic("success");
+      showToast(`Хват (${mode}) сохранён`);
+      render();
+    }
+
+    function saveGripSession() {
+      const d = state.data.grip.draft;
+      const sCount = d.s1.filter(Boolean).length + d.s2.filter(Boolean).length;
+      const pCount = d.p1.filter(Boolean).length;
+      if (sCount + pCount === 0) { showToast("Отметь хотя бы один подход"); return; }
+      const mode = sCount >= pCount ? "Сила (100 кг)" : "Пампинг (100 кг)";
+      saveGripLog(mode, `${sCount + pCount} подх.${holdSec ? ` • удерж. ${holdSec}с` : ""}`);
+      state.data.grip.draft = { s1: [false, false, false], s2: [false, false], p1: [false, false, false] };
+      resetHold();
+      persist();
+      render();
+    }
+
+    /* =========================================================================
+       TAB 5: ЕЩЁ (CLOUDSTORAGE, HISTORY, BACKUP, RESET)
+       ========================================================================= */
+    function renderMore() {
+      const info = Store.getChunkInfo(state.data);
+      const isCloud = Store.isCloud();
+
+      return `
+        <div class="stack-md">
+          <div>
+            <h1 class="h2">Настройки и история</h1>
+            <p class="muted" style="margin-top:3px;">Синхронизация, бэкап и журнал тренировок</p>
+          </div>
+
+          <!-- Cloud Sync Card -->
+          <div class="card stack-sm">
+            <div class="row-between">
+              <div class="h3">Хранилище</div>
+              <span class="badge ${isCloud ? "badge-ready" : "badge-working"}">
+                ${isCloud ? "Telegram Cloud" : "LocalStorage"}
+              </span>
+            </div>
+            <div class="muted">
+              Автоматическое разбиение по 3500 символов. Использовано: <strong style="color:#fff;">${info.chars} симв.</strong> (${info.chunks} чанк.).
+            </div>
+          </div>
+
+          <!-- Actions -->
+          <div class="card stack-sm">
+            <button class="btn-soft" style="justify-content:space-between;" onclick="toggleDemoData()">
+              <span>${state.data.meta.hasDemo ? "Очистить демо-историю" : "Загрузить демо-историю"}</span>
+              <span style="color:var(--pink-1);">→</span>
+            </button>
+            <button class="btn-soft" style="justify-content:space-between;" onclick="openBackupModal()">
+              <span>Экспорт / Импорт JSON-бэкапа</span>
+              <span style="color:var(--pink-1);">→</span>
+            </button>
+            <button class="btn-soft" style="justify-content:space-between;color:#fecdd3;border-color:rgba(251,113,133,0.25);" onclick="confirmResetAll()">
+              <span>Сбросить все данные</span>
+              <span>⚠</span>
+            </button>
+          </div>
+
+          <!-- History List -->
+          <div class="stack-sm">
+            <div class="h3" style="padding:0 4px;">История тренировок (${state.data.sessions.length})</div>
+            ${state.data.sessions.length === 0 ? `
+              <div class="card" style="text-align:center;padding:20px;"><span class="muted">Пока нет завершённых тренировок</span></div>
+            ` : state.data.sessions.map(s => `
+              <div class="card row-between">
+                <div>
+                  <div style="font-weight:700;font-size:13.5px;">${s.title}</div>
+                  <div class="dim" style="margin-top:2px;">${formatDateShort(s.date)} • ${s.setsDone} подх. • ${s.tonnage} кг</div>
+                </div>
+                <button class="btn-soft" style="padding:7px 10px;color:#fecdd3;" onclick="deleteSession(${s.id})">✕</button>
+              </div>
+            `).join("")}
+          </div>
+        </div>
+      `;
+    }
+
+    function deleteSession(id) {
+      haptic("light");
+      state.data.sessions = state.data.sessions.filter(s => s.id !== id);
+      persist();
+      showToast("Тренировка удалена из истории");
+      render();
+    }
+
+    function openBackupModal() {
+      const json = JSON.stringify(state.data);
+      openModal(`
+        <div class="stack-sm">
+          <h3 class="h3">JSON-бэкап</h3>
+          <p class="muted">Скопируй строку для сохранения или вставь бэкап для восстановления.</p>
+          <textarea id="bk-text" class="field-textarea" rows="5" style="font-size:11px;font-family:monospace;">${json}</textarea>
+          <div class="grid-2">
+            <button class="btn-soft" onclick="copyBackup()">Скопировать</button>
+            <button class="btn-primary" onclick="importBackup()">Импортировать</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function copyBackup() {
+      const ta = document.getElementById("bk-text");
+      ta.select();
+      try { document.execCommand("copy"); showToast("JSON скопирован"); } catch (_) { showToast("Скопируй вручную"); }
+    }
+
+    function importBackup() {
+      try {
+        const parsed = JSON.parse(document.getElementById("bk-text").value.trim());
+        state.data = { ...state.data, ...parsed };
+        persist();
+        closeModal();
+        haptic("success");
+        showToast("Бэкап восстановлен");
+        render();
+      } catch (_) {
+        showToast("Ошибка формата JSON");
+      }
+    }
+
+    function confirmResetAll() {
+      openModal(`
+        <div class="stack-md">
+          <h3 class="h3">Сбросить все данные?</h3>
+          <p class="muted">Все веса, графики прогрессии и история тренировок будут удалены.</p>
+          <div class="grid-2">
+            <button class="btn-soft" onclick="closeModal()">Отмена</button>
+            <button class="btn-primary" style="background:#fb7185;color:#fff;" onclick="doResetAll()">Сбросить</button>
+          </div>
+        </div>
+      `);
+    }
+
+    function doResetAll() {
+      state.data = {
+        exConfig: {}, exLogs: {}, sessions: [], active: null,
+        grip: { bestHoldSec: 0, logs: [], draft: { s1: [false, false, false], s2: [false, false], p1: [false, false, false] } },
+        meta: { nextDay: 1, restDefault: 90, hasDemo: false }
+      };
+      persist();
+      closeModal();
+      showToast("Все данные сброшены");
+      render();
+    }
+
+    /* =========================================================================
+       7. BOOTSTRAP
+       ========================================================================= */
+    async function init() {
+      initTelegram();
+      const name = tg?.initDataUnsafe?.user?.first_name || "Атлет";
+      document.getElementById("user-avatar").textContent = name.charAt(0).toUpperCase();
+
+      const loaded = await Store.load();
+      if (loaded) {
+        state.data = {
+          ...state.data,
+          ...loaded,
+          grip: { ...state.data.grip, ...(loaded.grip || {}) },
+          meta: { ...state.data.meta, ...(loaded.meta || {}) }
+        };
+      }
+      state.workoutDayId = state.data.active?.dayId || state.data.meta.nextDay || 1;
+      render();
+    }
+
+    document.addEventListener("DOMContentLoaded", init);
+  </script>
+</body>
+</html>
