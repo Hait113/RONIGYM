@@ -177,7 +177,7 @@ export const state = {
   workoutDayId: 1,
   progressTab: "charts", // charts | history
   expandedSessionId: null,
-  selectedExId: "d3_e1",
+  selectedExId: "",
   chartMetric: "weight", // weight | e1rm | volume
   selectedPt: null,
   gripMode: "stopwatch", // stopwatch | 15 | 20
@@ -186,7 +186,7 @@ export const state = {
 
 export function getProgram() {
   const p = state.data.program;
-  return Array.isArray(p) && p.length ? p : DEFAULT_PROGRAM;
+  return Array.isArray(p) ? p : [];
 }
 
 export function getAllExercises() {
@@ -220,9 +220,9 @@ export function mergeLoadedData(loaded) {
   const base = defaultData();
   if (!loaded || typeof loaded !== "object" || Array.isArray(loaded)) return base;
 
-  const program = Array.isArray(loaded.program) && loaded.program.length
+  const program = Array.isArray(loaded.program)
     ? clone(loaded.program)
-    : clone(DEFAULT_PROGRAM);
+    : [];
 
   const merged = {
     ...base,

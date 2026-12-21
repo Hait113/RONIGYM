@@ -64,7 +64,7 @@ export function openProgramModal(selectedDayId = null) {
           </div>
           <div class="row" style="gap:6px;">
             <button type="button" class="mini-pill-btn" data-action="prog-edit-day" data-day-id="${activeDay.id}">Изм.</button>
-            ${prog.length > 1 ? `<button type="button" class="mini-pill-btn" style="color:var(--coral);" data-action="prog-del-day" data-day-id="${activeDay.id}">Удалить</button>` : ""}
+            ${prog.length > 0 ? `<button type="button" class="mini-pill-btn" style="color:var(--coral);" data-action="prog-del-day" data-day-id="${activeDay.id}">Удалить</button>` : ""}
           </div>
         </div>
 
@@ -139,7 +139,6 @@ export function saveDayForm(dayId) {
 }
 
 export function deleteDay(dayId) {
-  if (getProgram().length <= 1) return;
   state.data.program = getProgram().filter(d => d.id !== Number(dayId));
   delete state.data.drafts[dayId];
   ensureValidSelections();
@@ -370,7 +369,7 @@ export function openSettingsModal() {
         </div>
       </div>
 
-      <button type="button" class="btn-danger" style="width:100%;" data-action="prog-reset-default">Сбросить программу по умолчанию</button>
+      <button type="button" class="btn-danger" style="width:100%;" data-action="prog-reset-default">Очистить программу</button>
     </div>
   `);
 }
@@ -432,9 +431,10 @@ export function importBackup() {
 
 export function resetProgramToDefault() {
   state.data.program = clone(DEFAULT_PROGRAM);
+  state.data.drafts = {};
   ensureValidSelections();
   persist();
   render();
   openSettingsModal();
-  toast("Программа сброшена (история сохранена)");
+  toast("Программа очищена (история сохранена)");
 }

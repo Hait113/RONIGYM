@@ -93,10 +93,16 @@ export function renderHome() {
           </button>
         </section>
       ` : `
-        <section class="card-hero stack-sm">
-          <h1 class="h1">Программа пуста</h1>
-          <div class="dim">Создай первый тренировочный день в редакторе программы.</div>
-          <button type="button" class="btn-primary" data-action="open-program">Открыть редактор</button>
+        <section class="card-hero stack-md" style="text-align:center;">
+          <div style="font-size:34px;">🏋️</div>
+          <div>
+            <h1 class="h1">Создай свою программу</h1>
+            <div class="muted" style="font-size:13px;margin-top:6px;">
+              Программа пока пуста — добавь первый тренировочный день, группы мышц и свои упражнения.
+            </div>
+          </div>
+          <button type="button" class="btn-primary" data-action="prog-add-day">Создать первый день</button>
+          <button type="button" class="btn-ghost" data-action="open-settings">Или импортировать JSON-бэкап</button>
         </section>
       `}
 
@@ -117,6 +123,7 @@ export function renderHome() {
 
       ${readyHtml}
 
+      ${prog.length ? `
       <section class="stack-xs">
         <div class="row-between">
           <h3 class="h3">Твоя программа</h3>
@@ -124,6 +131,7 @@ export function renderHome() {
         </div>
         <div class="stack-xs">${daysHtml}</div>
       </section>
+      ` : ""}
     </div>
   `;
 }
