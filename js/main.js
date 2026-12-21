@@ -242,19 +242,48 @@ document.addEventListener("visibilitychange", () => {
   }
 });
 
-async function boot() {
-  initTelegram();
-  const loaded = await Store.load();
-  if (loaded) {
-    state.data = mergeLoadedData(loaded);
+function boot() {
+  // Мгновенный старт: сначала сразу читаем localStorage и рисуем интерфейс без ожидания сети
+  const local = Store.loadLocal();
+  if (local) {
+    state.data = mergeLoadedData(local);
   }
   ensureValidSelections();
   render();
+
+  // Telegram SDK подгружаем только если приложение реально открыто внутри Telegram Mini App
+  const isTgContext = Boolean(
+    window.Telegram?.WebApp ||
+    /[#?&]tgWebApp/.test(location.href)
+  );
+  if (isTgContext) {
+    const syncTg = () => {
+      initTelegram();
+      Store.load().then(cloud => {
+        if (cloud) {
+          state.data = mergeLoadedData(cloud);
+          ensureValidSelections();
+          render();
+        }
+      }).catch(() => {});
+    };
+    if (window.Telegram?.WebApp) {
+      syncTg();
+    } else {
+      const s = document.createElement("script");
+      s.src = "https://telegram.org/js/telegram-web-app.js";
+      s.async = true;
+      s.onload = syncTg;
+      document.head.appendChild(s);
+    }
+  }
 }
 
 boot();
 
-if ("serviceWorker" in navigator) {
+// В нативном Android APK все файлы уже внутри приложения — SW нужен только для веб/PWA
+const isNativeCapacitor = Boolean(window.Capacitor?.isNativePlatform?.());
+if (!isNativeCapacitor && "serviceWorker" in navigator) {
   window.addEventListener("load", () => {
     navigator.serviceWorker.register("./sw.js").catch(() => {});
   });
