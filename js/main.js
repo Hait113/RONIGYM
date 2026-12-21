@@ -1,0 +1,247 @@
+/* =========================================================================
+   RONIGYM 4.0 — Entry Point & Global Event Delegation
+   ========================================================================= */
+
+import { initTelegram, Store, state, mergeLoadedData, persist, haptic, ensureValidSelections } from "./store.js";
+import { applyIncrease } from "./progression.js";
+import { startRest, addRest, stopRest, syncRestTimer, syncGripTimer } from "./timer.js";
+import { setRenderer, render, switchTab, closeModal, toast } from "./ui.js";
+import { renderHome } from "./views/home.js";
+import {
+  renderWorkout, stepSetField, updateSetInput, toggleSetDone,
+  copyPrevToEx, addSetRow, removeSetRow, clearCurrentDraft, finishWorkout
+} from "./views/workout.js";
+import { renderProgress, deleteSession } from "./views/progress.js";
+import {
+  renderGrip, handleGripStart, handleGripStop, toggleGripCheck, resetGripChecks
+} from "./views/grip.js";
+import {
+  openProgramModal, openDayForm, saveDayForm, deleteDay,
+  openGroupForm, saveGroupForm, deleteGroup,
+  openExerciseForm, saveExerciseForm, deleteExercise,
+  openSettingsModal, copyBackup, downloadBackup, importBackup, resetProgramToDefault
+} from "./views/settings.js";
+
+function renderApp() {
+  const root = document.getElementById("app-root");
+  if (!root) return;
+  if (state.tab === "workout") root.innerHTML = renderWorkout();
+  else if (state.tab === "progress") root.innerHTML = renderProgress();
+  else if (state.tab === "grip") root.innerHTML = renderGrip();
+  else root.innerHTML = renderHome();
+}
+
+setRenderer(renderApp);
+
+document.addEventListener("click", ev => {
+  const el = ev.target.closest("[data-action]");
+  if (!el) return;
+  const action = el.dataset.action;
+
+  switch (action) {
+    case "nav":
+      switchTab(el.dataset.tab || "home", {
+        dayId: el.dataset.dayId,
+        exId: el.dataset.exId
+      });
+      break;
+    case "workout-day":
+      state.workoutDayId = Number(el.dataset.dayId);
+      haptic("light");
+      render();
+      break;
+    case "set-step":
+      stepSetField(el.dataset.exId, Number(el.dataset.idx), el.dataset.field, el.dataset.delta);
+      break;
+    case "set-toggle":
+      toggleSetDone(el.dataset.exId, Number(el.dataset.idx));
+      break;
+    case "copy-prev":
+      copyPrevToEx(el.dataset.exId);
+      break;
+    case "set-add":
+      addSetRow(el.dataset.exId);
+      break;
+    case "set-remove":
+      removeSetRow(el.dataset.exId);
+      break;
+    case "clear-draft":
+      clearCurrentDraft();
+      break;
+    case "finish-workout":
+      finishWorkout();
+      break;
+    case "rest-preset":
+      startRest(Number(el.dataset.sec) || 90);
+      break;
+    case "rest-add":
+      addRest(Number(el.dataset.sec) || 15);
+      break;
+    case "rest-stop":
+      stopRest();
+      break;
+    case "apply-increase": {
+      const nextW = applyIncrease(el.dataset.exId);
+      if (nextW !== false) {
+        haptic("success");
+        toast(`Новый рабочий вес: ${nextW}`);
+        render();
+      }
+      break;
+    }
+    case "progress-tab":
+      state.progressTab = el.dataset.sub || "charts";
+      render();
+      break;
+    case "select-ex":
+      state.selectedExId = el.dataset.exId;
+      state.selectedPt = null;
+      render();
+      break;
+    case "chart-metric":
+      state.chartMetric = el.dataset.metric || "weight";
+      render();
+      break;
+    case "chart-pt":
+      state.selectedPt = Number(el.dataset.idx);
+      render();
+      break;
+    case "toggle-session": {
+      const id = Number(el.dataset.id);
+      state.expandedSessionId = state.expandedSessionId === id ? null : id;
+      render();
+      break;
+    }
+    case "del-session":
+      deleteSession(Number(el.dataset.id));
+      break;
+    case "grip-mode":
+      state.gripMode = el.dataset.mode || "stopwatch";
+      render();
+      break;
+    case "grip-start":
+      handleGripStart();
+      break;
+    case "grip-stop":
+      handleGripStop();
+      break;
+    case "grip-check":
+      toggleGripCheck(el.dataset.key, Number(el.dataset.idx));
+      break;
+    case "grip-reset-checks":
+      resetGripChecks();
+      break;
+    case "open-program":
+      openProgramModal();
+      break;
+    case "prog-select-day":
+      openProgramModal(el.dataset.dayId);
+      break;
+    case "prog-add-day":
+      openDayForm();
+      break;
+    case "prog-edit-day":
+      openDayForm(el.dataset.dayId);
+      break;
+    case "prog-save-day":
+      saveDayForm(el.dataset.dayId);
+      break;
+    case "prog-del-day":
+      deleteDay(el.dataset.dayId);
+      break;
+    case "prog-add-group":
+      openGroupForm(el.dataset.dayId);
+      break;
+    case "prog-save-group":
+      saveGroupForm(el.dataset.dayId);
+      break;
+    case "prog-del-group":
+      deleteGroup(el.dataset.dayId, Number(el.dataset.gIdx));
+      break;
+    case "prog-add-ex":
+      openExerciseForm(el.dataset.dayId, Number(el.dataset.gIdx));
+      break;
+    case "prog-edit-ex":
+      openExerciseForm(el.dataset.dayId, Number(el.dataset.gIdx), Number(el.dataset.eIdx));
+      break;
+    case "prog-save-ex":
+      saveExerciseForm(el.dataset.dayId, Number(el.dataset.gIdx), el.dataset.eIdx);
+      break;
+    case "prog-del-ex":
+      deleteExercise(el.dataset.dayId, Number(el.dataset.gIdx), Number(el.dataset.eIdx));
+      break;
+    case "open-settings":
+      openSettingsModal();
+      break;
+    case "set-unit":
+      state.data.meta.unit = el.dataset.unit === "lb" ? "lb" : "kg";
+      persist();
+      openSettingsModal();
+      render();
+      break;
+    case "set-rest-default":
+      state.data.meta.restDefault = Number(el.dataset.sec) || 90;
+      persist();
+      openSettingsModal();
+      render();
+      break;
+    case "toggle-auto-rest":
+      state.data.meta.autoRest = state.data.meta.autoRest === false;
+      persist();
+      openSettingsModal();
+      break;
+    case "toggle-grip-tab":
+      state.data.meta.showGrip = !state.data.meta.showGrip;
+      ensureValidSelections();
+      persist();
+      openSettingsModal();
+      render();
+      break;
+    case "bk-copy":
+      copyBackup();
+      break;
+    case "bk-download":
+      downloadBackup();
+      break;
+    case "bk-import":
+      importBackup();
+      break;
+    case "prog-reset-default":
+      resetProgramToDefault();
+      break;
+    case "modal-backdrop":
+      if (ev.target.id === "modal-root") closeModal();
+      break;
+    case "modal-close-home":
+      closeModal();
+      switchTab("home");
+      break;
+    default:
+      break;
+  }
+});
+
+document.addEventListener("change", ev => {
+  const el = ev.target.closest("[data-change='set-input']");
+  if (!el) return;
+  updateSetInput(el.dataset.exId, Number(el.dataset.idx), el.dataset.field, el.value);
+});
+
+document.addEventListener("visibilitychange", () => {
+  if (document.visibilityState === "visible") {
+    syncRestTimer();
+    syncGripTimer();
+  }
+});
+
+async function boot() {
+  initTelegram();
+  const loaded = await Store.load();
+  if (loaded) {
+    state.data = mergeLoadedData(loaded);
+  }
+  ensureValidSelections();
+  render();
+}
+
+boot();
