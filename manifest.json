@@ -1,0 +1,20 @@
+{
+  "name": "RONIGYM — Трекер тренировок",
+  "short_name": "RONIGYM",
+  "description": "Минималистичный трекер силовых тренировок с двойной прогрессией, таймером отдыха и графиками прогресса",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#09090b",
+  "theme_color": "#09090b",
+  "lang": "ru",
+  "icons": [
+    {
+      "src": "icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
