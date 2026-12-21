@@ -157,6 +157,7 @@ export function defaultData() {
     active: null,
     grip: {
       bestHoldSec: 0,
+      customSec: 30,
       logs: [],
       checks: { s1: [false, false, false], s2: [false, false], p1: [false, false, false] }
     },

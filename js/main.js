@@ -13,7 +13,8 @@ import {
 } from "./views/workout.js";
 import { renderProgress, deleteSession } from "./views/progress.js";
 import {
-  renderGrip, handleGripStart, handleGripStop, toggleGripCheck, resetGripChecks
+  renderGrip, handleGripStart, handleGripStop, toggleGripCheck, resetGripChecks,
+  setGripCustomSec, stepGripCustomSec
 } from "./views/grip.js";
 import {
   openProgramModal, openDayForm, saveDayForm, deleteDay,
@@ -119,6 +120,9 @@ document.addEventListener("click", ev => {
       state.gripMode = el.dataset.mode || "stopwatch";
       render();
       break;
+    case "grip-custom-step":
+      stepGripCustomSec(Number(el.dataset.delta) || 0);
+      break;
     case "grip-start":
       handleGripStart();
       break;
@@ -222,9 +226,13 @@ document.addEventListener("click", ev => {
 });
 
 document.addEventListener("change", ev => {
-  const el = ev.target.closest("[data-change='set-input']");
+  const el = ev.target.closest("[data-change]");
   if (!el) return;
-  updateSetInput(el.dataset.exId, Number(el.dataset.idx), el.dataset.field, el.value);
+  if (el.dataset.change === "set-input") {
+    updateSetInput(el.dataset.exId, Number(el.dataset.idx), el.dataset.field, el.value);
+  } else if (el.dataset.change === "grip-custom-input") {
+    setGripCustomSec(el.value);
+  }
 });
 
 document.addEventListener("visibilitychange", () => {

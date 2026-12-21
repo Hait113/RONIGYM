@@ -33,9 +33,11 @@ export function renderGrip() {
   const g = state.data.grip;
   const gs = getGripState();
   const mode = state.gripMode;
+  const customSec = Math.max(1, Math.round(Number(g.customSec) || 30));
+  const targetSec = mode === "stopwatch" ? 0 : (mode === "custom" ? customSec : Number(mode));
   const displaySec = gs.running
     ? (gs.durationSec > 0 ? Math.max(0, gs.durationSec - gs.elapsedSec) : gs.elapsedSec)
-    : (mode === "stopwatch" ? 0 : Number(mode));
+    : targetSec;
 
   const groups = [
     { key: "s1", label: "Сжатия (основной хват)" },
@@ -78,7 +80,19 @@ export function renderGrip() {
           <button type="button" class="seg-btn ${mode === "stopwatch" ? "active" : ""}" data-action="grip-mode" data-mode="stopwatch">Секунд.</button>
           <button type="button" class="seg-btn ${mode === "15" ? "active" : ""}" data-action="grip-mode" data-mode="15">15с</button>
           <button type="button" class="seg-btn ${mode === "20" ? "active" : ""}" data-action="grip-mode" data-mode="20">20с</button>
+          <button type="button" class="seg-btn ${mode === "custom" ? "active" : ""}" data-action="grip-mode" data-mode="custom">Своё</button>
         </div>
+
+        ${mode === "custom" && !gs.running ? `
+          <div class="row-between" style="gap:10px;padding:2px 2px 0;">
+            <span class="dim" style="white-space:nowrap;">Таймер (сек):</span>
+            <div class="stepper" style="max-width:168px;">
+              <button type="button" class="step-btn" data-action="grip-custom-step" data-delta="-5" aria-label="Уменьшить">−</button>
+              <input id="grip-custom-input" type="number" min="1" max="3600" inputmode="numeric" class="step-input tabular" value="${customSec}" data-change="grip-custom-input" aria-label="Своё время в секундах" />
+              <button type="button" class="step-btn" data-action="grip-custom-step" data-delta="5" aria-label="Увеличить">+</button>
+            </div>
+          </div>
+        ` : ""}
 
         <div id="grip-clock" class="grip-clock tabular">${displaySec.toFixed(1)}с</div>
 
@@ -106,8 +120,27 @@ export function renderGrip() {
   `;
 }
 
+export function setGripCustomSec(val) {
+  const sec = Math.max(1, Math.min(3600, Math.round(Number(val) || 30)));
+  state.data.grip.customSec = sec;
+  persist();
+  render();
+}
+
+export function stepGripCustomSec(delta) {
+  const cur = Math.max(1, Math.round(Number(state.data.grip.customSec) || 30));
+  const next = Math.max(1, Math.min(3600, cur + Number(delta || 0)));
+  state.data.grip.customSec = next;
+  haptic("light");
+  persist();
+  render();
+}
+
 export function handleGripStart() {
-  startGrip(state.gripMode);
+  const modeArg = state.gripMode === "custom"
+    ? String(Math.max(1, Math.round(Number(state.data.grip.customSec) || 30)))
+    : state.gripMode;
+  startGrip(modeArg);
   render();
 }
 
