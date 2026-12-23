@@ -787,3 +787,219 @@ button:active {
   opacity: 1;
   transform: translate(-50%, 0);
 }
+
+/* ---------------- Universal Import Sheet ---------------- */
+.imp-textarea {
+  background: #141417;
+  border: 1px solid #27272a;
+  border-radius: var(--radius-md);
+  font-size: 13.5px;
+  line-height: 1.45;
+  min-height: 150px;
+}
+
+.imp-dropzone {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 26px 16px;
+  background: #141417;
+  border: 1px dashed #34343e;
+  border-radius: var(--radius-lg);
+  cursor: pointer;
+  transition: border-color 0.15s, background 0.15s;
+}
+
+.imp-dropzone:active {
+  background: #18181b;
+  border-color: var(--text);
+}
+
+.imp-dropzone.is-busy {
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+.imp-drop-icon {
+  width: 44px;
+  height: 44px;
+  border-radius: 12px;
+  background: #18181b;
+  border: 1px solid #27272a;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--text);
+}
+
+.imp-alert {
+  background: var(--coral-soft);
+  border: 1px solid rgba(251, 113, 133, 0.35);
+  color: var(--coral);
+  border-radius: var(--radius-sm);
+  padding: 9px 11px;
+  font-size: 12.5px;
+  line-height: 1.35;
+}
+
+.imp-note {
+  background: #18181b;
+  border: 1px solid #27272a;
+  color: var(--text-secondary);
+  border-radius: var(--radius-sm);
+  padding: 8px 10px;
+  font-size: 12px;
+}
+
+.imp-mini-stat {
+  background: #18181b;
+  border: 1px solid #27272a;
+  border-radius: var(--radius-sm);
+  padding: 9px 6px;
+  text-align: center;
+}
+
+.imp-preview-list {
+  max-height: 46dvh;
+  overflow-y: auto;
+  overflow-x: hidden;
+  padding-right: 1px;
+}
+
+.imp-day-card {
+  background: #141417;
+  border: 1px solid #27272a;
+  border-radius: var(--radius-md);
+  padding: 11px;
+}
+
+.imp-day-input {
+  flex: 1;
+  min-width: 0;
+  background: #09090b;
+  border: 1px solid #27272a;
+  border-radius: 8px;
+  padding: 6px 9px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text);
+  outline: none;
+}
+
+.imp-day-input:focus {
+  border-color: var(--text);
+}
+
+.imp-group {
+  border-top: 1px solid #27272a;
+  padding-top: 8px;
+  margin-top: 4px;
+}
+
+.imp-group-label {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.imp-ex-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 0;
+  border-top: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.imp-ex-row:first-of-type {
+  border-top: none;
+}
+
+.imp-ex-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.imp-ex-name {
+  width: 100%;
+  min-width: 0;
+  background: transparent;
+  border: 1px solid transparent;
+  border-radius: 6px;
+  padding: 2px 4px;
+  margin-left: -4px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+  outline: none;
+}
+
+.imp-ex-name:focus {
+  background: #09090b;
+  border-color: #27272a;
+}
+
+.imp-ex-nums {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.imp-num-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  background: #18181b;
+  border: 1px solid #27272a;
+  border-radius: 7px;
+  padding: 3px 6px;
+  font-size: 11.5px;
+  color: var(--text-muted);
+}
+
+.imp-num-pill input {
+  width: 34px;
+  background: transparent;
+  border: none;
+  outline: none;
+  text-align: center;
+  font-weight: 700;
+  font-size: 12px;
+  color: var(--text);
+  padding: 0;
+  -moz-appearance: textfield;
+}
+
+.imp-num-pill input::-webkit-outer-spin-button,
+.imp-num-pill input::-webkit-inner-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+.imp-del-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  background: #18181b;
+  border: 1px solid #27272a;
+  color: var(--text-muted);
+  font-size: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.imp-del-btn:active {
+  background: var(--coral-soft);
+  border-color: rgba(251, 113, 133, 0.35);
+  color: var(--coral);
+}

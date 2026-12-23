@@ -357,7 +357,27 @@ export function openSettingsModal() {
         </div>
       </div>
 
-      <button type="button" class="btn-soft" style="width:100%;" data-action="open-program">Открыть редактор программы</button>
+      <div class="grid-2">
+        <button type="button" class="btn-soft" style="width:100%;" data-action="open-program">Редактор программы</button>
+        <button type="button" class="btn-soft" style="width:100%;" data-action="open-import">Импорт текста/файла</button>
+      </div>
+
+      <div class="card stack-xs">
+        <div class="row-between">
+          <div class="h3">ИИ-импорт (Gemini)</div>
+          <span class="dim" style="font-size:11px;">необязательно</span>
+        </div>
+        <div class="dim">Для распознавания фото и сканов PDF. Без ключа работает офлайн-парсер.</div>
+        <input
+          id="f-gemini-key"
+          type="password"
+          class="field-input"
+          value="${esc(m.geminiApiKey || "")}"
+          data-change="set-gemini-key"
+          placeholder="API-ключ Gemini (AIza...)"
+          autocomplete="off"
+        />
+      </div>
 
       <div class="card stack-xs">
         <div class="h3">JSON-бэкап</div>

@@ -30,6 +30,7 @@ jobs:
           mkdir -p www
           cp index.html styles.css manifest.json icon.png sw.js www/
           cp -r js www/js
+          cp -r vendor www/vendor
 
       - name: Install Capacitor
         run: npm install

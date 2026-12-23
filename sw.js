@@ -1,22 +1,28 @@
-const CACHE_NAME = "ronigym-v4-4";
+const CACHE_NAME = "ronigym-v4-5";
 const ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=4.4",
+  "./styles.css?v=4.5",
   "./manifest.json",
   "./icon.png",
-  "./js/main.js?v=4.4",
+  "./vendor/jszip.min.js",
+  "./vendor/pdf.min.mjs",
+  "./vendor/pdf.worker.min.mjs",
+  "./js/main.js?v=4.5",
   "./js/defaults.js",
   "./js/store.js",
   "./js/progression.js",
   "./js/timer.js",
   "./js/charts.js",
   "./js/ui.js",
+  "./js/fileExtractor.js",
+  "./js/programParser.js",
   "./js/views/home.js",
   "./js/views/workout.js",
   "./js/views/progress.js",
   "./js/views/grip.js",
-  "./js/views/settings.js"
+  "./js/views/settings.js",
+  "./js/views/importModal.js"
 ];
 
 self.addEventListener("install", ev => {

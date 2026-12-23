@@ -102,7 +102,7 @@ export function renderHome() {
             </div>
           </div>
           <button type="button" class="btn-primary" data-action="prog-add-day">Создать первый день</button>
-          <button type="button" class="btn-ghost" data-action="open-settings">Или импортировать JSON-бэкап</button>
+          <button type="button" class="btn-soft" style="width:100%;" data-action="open-import">Импортировать из текста или файла</button>
         </section>
       `}
 

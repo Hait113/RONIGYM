@@ -22,6 +22,12 @@ import {
   openExerciseForm, saveExerciseForm, deleteExercise,
   openSettingsModal, copyBackup, downloadBackup, importBackup, resetProgramToDefault
 } from "./views/settings.js";
+import {
+  openImportModal, setImportTab, setImportMode, syncImportText,
+  pasteImportClipboard, parseImportText, handleImportFile,
+  backToImportInput, removePreviewDay, removePreviewEx,
+  updatePreviewDayTitle, updatePreviewExField, saveImportedProgram
+} from "./views/importModal.js";
 
 function renderApp() {
   const root = document.getElementById("app-root");
@@ -213,6 +219,36 @@ document.addEventListener("click", ev => {
     case "prog-reset-default":
       resetProgramToDefault();
       break;
+    case "open-import":
+      openImportModal(el.dataset.tab || "text");
+      break;
+    case "imp-tab":
+      setImportTab(el.dataset.tab);
+      break;
+    case "imp-mode":
+      setImportMode(el.dataset.mode);
+      break;
+    case "imp-paste":
+      pasteImportClipboard();
+      break;
+    case "imp-parse-text":
+      parseImportText();
+      break;
+    case "imp-back":
+      backToImportInput();
+      break;
+    case "imp-del-day":
+      removePreviewDay(Number(el.dataset.dIdx));
+      break;
+    case "imp-del-ex":
+      removePreviewEx(Number(el.dataset.dIdx), Number(el.dataset.gIdx), Number(el.dataset.eIdx));
+      break;
+    case "imp-save":
+      saveImportedProgram();
+      break;
+    case "modal-close":
+      closeModal();
+      break;
     case "modal-backdrop":
       if (ev.target.id === "modal-root") closeModal();
       break;
@@ -232,6 +268,37 @@ document.addEventListener("change", ev => {
     updateSetInput(el.dataset.exId, Number(el.dataset.idx), el.dataset.field, el.value);
   } else if (el.dataset.change === "grip-custom-input") {
     setGripCustomSec(el.value);
+  } else if (el.dataset.change === "imp-file") {
+    const file = el.files?.[0];
+    if (file) handleImportFile(file);
+    el.value = "";
+  } else if (el.dataset.change === "imp-day-title") {
+    updatePreviewDayTitle(Number(el.dataset.dIdx), el.value);
+  } else if (el.dataset.change === "imp-ex-field") {
+    updatePreviewExField(
+      Number(el.dataset.dIdx),
+      Number(el.dataset.gIdx),
+      Number(el.dataset.eIdx),
+      el.dataset.field,
+      el.value
+    );
+  } else if (el.dataset.change === "set-gemini-key") {
+    const key = String(el.value || "").trim();
+    state.data.meta.geminiApiKey = key;
+    try {
+      if (key) localStorage.setItem("ronigym_gemini_key", key);
+      else localStorage.removeItem("ronigym_gemini_key");
+    } catch (_) {}
+    persist();
+    toast(key ? "Ключ Gemini сохранён" : "Ключ Gemini удалён");
+  }
+});
+
+document.addEventListener("input", ev => {
+  const el = ev.target.closest("[data-input]");
+  if (!el) return;
+  if (el.dataset.input === "imp-text") {
+    syncImportText(el.value);
   }
 });
 
