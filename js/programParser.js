@@ -1,6 +1,6 @@
 /* =========================================================================
-   RONIGYM 4.5 — Hybrid Workout Program Parser
-   Level 1: Smart offline Russian parser (default, zero API keys / internet).
+   RONIGYM 4.6 — Hybrid Workout Program Parser
+   Level 1: Smart offline Russian/English parser (default, zero API keys / internet).
    Level 2: Optional Gemini 2.5 Flash structured JSON parser with fallback.
    ========================================================================= */
 
@@ -25,7 +25,8 @@ const MUSCLE_DICT = [
     keywords: [
       "жим лежа", "жим лёжа", "жим штанги", "жим гантелей", "жим на наклонной", "жим в наклоне",
       "разводк", "сведение рук", "бабочк", "пек-дек", "пекдек", "кроссовер", "отжиман",
-      "брусь", "груд", "хаммер на грудь", "пуловер", "chest", "bench press", "fly"
+      "брусь", "груд", "хаммер на грудь", "пуловер", "chest", "bench press", "incline press",
+      "push up", "push-up", "pushup", "dip", "fly"
     ]
   },
   {
@@ -34,7 +35,8 @@ const MUSCLE_DICT = [
       "подтягиван", "тяга верхнего блока", "тяга нижнего блока", "тяга горизонтального",
       "тяга блока", "тяга штанги в наклоне", "тяга гантели", "тяга т-грифа", "т-гриф",
       "тяга в наклоне", "становая", "гиперэкстенз", "шраги", "широчайш", "спин",
-      "гребля", "тяга к поясу", "тяга сидя", "пулловер на блоке", "row", "lat pulldown", "pullup"
+      "гребля", "тяга к поясу", "тяга сидя", "пулловер на блоке", "row", "lat pulldown",
+      "pullup", "pull-up", "pull up", "chin-up", "back", "shrug"
     ]
   },
   {
@@ -43,7 +45,7 @@ const MUSCLE_DICT = [
       "присед", "жим ногами", "выпад", "разгибание ног", "сгибание ног", "икры", "голень",
       "носок", "носки", "румынск", "мертвая тяга", "мёртвая тяга", "болгарск", "ягодичн",
       "мостик", "сведение ног", "отведение ног", "квадрицепс", "бицепс бедра", "гакк", "ног",
-      "squat", "lunge", "leg press", "deadlift", "calf"
+      "squat", "lunge", "leg press", "leg curl", "leg extension", "deadlift", "calf", "rdl", "glute"
     ]
   },
   {
@@ -52,42 +54,42 @@ const MUSCLE_DICT = [
       "жим стоя", "армейск", "жим сидя", "жим арнольда", "махи", "подъем гантелей в сторон",
       "подъём гантелей в сторон", "отведение рук", "передняя дельта", "средняя дельта",
       "задняя дельта", "дельта", "плеч", "протяжка", "тяга к подбородку", "тяга к лицу",
-      "face pull", "обратные разводки", "shoulder", "overhead press", "lateral raise"
+      "face pull", "обратные разводки", "shoulder", "overhead press", "ohp", "lateral raise", "rear delt"
     ]
   },
   {
     group: "Бицепс",
     keywords: [
       "бицепс", "подъем на бицепс", "подъём на бицепс", "молотк", "концентрированн",
-      "скотта", "паучьи", "сгибание рук", "ez-гриф", "curl", "bicep"
+      "скотта", "паучьи", "сгибание рук", "ez-гриф", "curl", "bicep", "hammer"
     ]
   },
   {
     group: "Трицепс",
     keywords: [
       "трицепс", "французск", "разгибание рук", "разгибание на блоке", "кикбэк",
-      "узким хватом", "обратные отжимания", "брусья на трицепс", "tricep", "pushdown"
+      "узким хватом", "обратные отжимания", "брусья на трицепс", "tricep", "pushdown", "skullcrusher"
     ]
   },
   {
     group: "Пресс",
     keywords: [
       "пресс", "скручиван", "планк", "подъем ног", "подъём ног", "велосипед", "вакуум",
-      "молитв", "ролик для пресса", "колесо", "кор", "косые", "абс", "crunch", "plank", "abs"
+      "молитв", "ролик для пресса", "колесо", "кор", "косые", "абс", "crunch", "plank", "abs", "core"
     ]
   },
   {
     group: "Хват",
     keywords: [
       "хват", "предплеч", "эспандер", "вис на турнике", "прогулка фермера", "кист",
-      "grip", "farmer"
+      "grip", "farmer", "forearm"
     ]
   },
   {
     group: "Кардио",
     keywords: [
       "бег", "дорожк", "эллипс", "велотренажер", "велосипед кардио", "скакалк", "кардио",
-      "ходьб", "берпи", "бёрпи", "степпер", "гребной тренажер", "cardio", "hiit", "running"
+      "ходьб", "берпи", "бёрпи", "степпер", "гребной тренажер", "cardio", "hiit", "running", "treadmill"
     ]
   }
 ];
@@ -95,17 +97,30 @@ const MUSCLE_DICT = [
 // Note: JS \b only works for ASCII word chars, so we use explicit Unicode-safe boundaries for Cyrillic.
 const BOUNDARY_AFTER = "(?=\\s|$|[,;:.!?)\\]—–\\-•])";
 
-const WEEKDAY_RE = new RegExp(`^(?:понедельник|вторник|среда|четверг|пятница|суббота|воскресенье|пн|вт|ср|чт|пт|сб|вс)${BOUNDARY_AFTER}`, "i");
+const WEEKDAY_RE = new RegExp(
+  `^(?:понедельник|вторник|среда|четверг|пятница|суббота|воскресенье|пн|вт|ср|чт|пт|сб|вс|monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|wed|thu|fri|sat|sun)${BOUNDARY_AFTER}`,
+  "i"
+);
 
 const DAY_HEADER_RE = new RegExp(
-  `^(?:#{1,3}\\s*)?(?:день\\s*\\d+|тренировка\\s*[а-яёa-z0-9]+|верх\\s*[а-яёa-z0-9]?|низ\\s*(?:\\+\\s*[а-яёa-z0-9]+|[а-яёa-z0-9]?)|фулл?\\s*бади|full\\s*body|push|pull|legs|тяни|толкай|руки|спина|грудь|ноги|плечи|понедельник|вторник|среда|четверг|пятница|суббота|воскресенье|пн|вт|ср|чт|пт|сб|вс)${BOUNDARY_AFTER}`,
+  `^(?:#{1,3}\\s*)?(?:день\\s*(?:\\d+|ног|спины|груди|рук|плеч|а|б|в|a|b|c)|\\d+\\s*(?:-?[йя])?\\s*день|day\\s*[\\da-z]+|тренировка\\s*[а-яёa-z0-9]+|workout\\s*[а-яёa-z0-9]+|верх(?:\\s+тела|\\s*[а-яёa-z0-9])?|низ(?:\\s+тела|\\s*\\+\\s*[а-яёa-z0-9]+|\\s*[а-яёa-z0-9])?|upper(?:\\s+body|\\s*[a-z0-9])?|lower(?:\\s+body|\\s*[a-z0-9])?|фулл?\\s*-?\\s*бади|full\\s*-?\\s*body|push|pull|legs|тяни|толкай|руки|спина|грудь|ноги|плечи|понедельник|вторник|среда|четверг|пятница|суббота|воскресенье|пн|вт|ср|чт|пт|сб|вс|monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|wed|thu|fri|sat|sun)${BOUNDARY_AFTER}`,
   "i"
 );
 
 const NOISE_LINE_RE = new RegExp(
-  `^(?:фио|имя|клиент|спортсмен|тренер|дата|программа(?:\\s+тренировок)?|план(?:\\s+тренировок)?|комментарий|цель|примечание|неделя|подходы?\\s*[|;,\\t]\\s*повторен|упражнение\\s*[|;,\\t])${BOUNDARY_AFTER}`,
+  `^(?:фио|имя|клиент|спортсмен|тренер|дата|программа(?:\\s+тренировок)?|план(?:\\s+тренировок)?|комментарий|цель|примечание|неделя|подходы?\\s*[|;,\\t]\\s*повторен|упражнение\\s*[|;,\\t]|exercise\\s*[|;,\\t]|стр\\.?\\s*\\d+|page\\s*\\d+|https?://|www\\.)${BOUNDARY_AFTER}`,
   "i"
 );
+
+const LEADING_DECOR_RE = /^(?:[\p{Extended_Pictographic}\uFE0F\u200D\u20E3\u25AA-\u25FF\u2600-\u27BF]+|[\-\*•▪◦‣▸►—–]+|\d+[.)]\s*|\d+\s*[—–-]\s*)+/gu;
+
+function stripDecor(line) {
+  return String(line || "")
+    .replace(/^\*{1,2}(.+?)\*{1,2}$/, "$1")
+    .replace(/^_{1,2}(.+?)_{1,2}$/, "$1")
+    .replace(LEADING_DECOR_RE, "")
+    .trim();
+}
 
 /**
  * Detect muscle group name from exercise name (and optional day hint).
@@ -132,18 +147,22 @@ function colorForGroup(groupName) {
 }
 
 function formatDayShort(title, idx) {
-  const clean = String(title || "").replace(/^[#\s]+/, "").trim();
+  const clean = String(title || "").replace(/^[#*\s]+/, "").trim();
   const wd = clean.match(WEEKDAY_RE);
   if (wd) {
     const map = {
       "понедельник": "Пн", "вторник": "Вт", "среда": "Ср", "четверг": "Чт",
-      "пятница": "Пт", "суббота": "Сб", "воскресенье": "Вс"
+      "пятница": "Пт", "суббота": "Сб", "воскресенье": "Вс",
+      "monday": "Mon", "tuesday": "Tue", "wednesday": "Wed", "thursday": "Thu",
+      "friday": "Fri", "saturday": "Sat", "sunday": "Sun"
     };
     const low = wd[0].toLowerCase();
-    return map[low] || (wd[0].charAt(0).toUpperCase() + wd[0].slice(1, 2).toLowerCase());
+    return map[low] || (wd[0].charAt(0).toUpperCase() + wd[0].slice(1, 3).toLowerCase());
   }
-  const dNum = clean.match(/день\s*(\d+)/i);
-  if (dNum) return `День ${dNum[1]}`;
+  const dNum = clean.match(/день\s*(\d+|[а-яa-z])/i) || clean.match(/(\d+)\s*(?:-?[йя])?\s*день/i);
+  if (dNum) return `День ${dNum[1].toUpperCase()}`;
+  const dEn = clean.match(/day\s*(\d+|[a-z])/i);
+  if (dEn) return `Day ${dEn[1].toUpperCase()}`;
   const tr = clean.match(/тренировка\s*([а-яa-z0-9]+)/i);
   if (tr) return `Трен. ${tr[1].toUpperCase()}`;
   if (clean.length <= 12) return clean;
@@ -156,82 +175,156 @@ function formatDayShort(title, idx) {
  */
 function parseExerciseLine(rawLine, fallbackGroup = "") {
   let line = String(rawLine || "")
-    .replace(/^[\-\*•▪◦—–\d]+\.?\)\s+/, "")
-    .replace(/^[\-\*•▪◦]\s+/, "")
+    .replace(/^[\-\*•▪◦‣▸►—–\d]+\.?\)\s+/, "")
+    .replace(/^[\-\*•▪◦‣▸►]\s+/, "")
     .replace(/^\d+\.\s+/, "")
+    .replace(/^\d+\s*[—–-]\s+(?=[а-яёa-z])/i, "")
+    .replace(/^[\p{Extended_Pictographic}\uFE0F\u200D\u20E3\s]+/gu, "")
+    .replace(/\*{1,2}([^*]+)\*{1,2}/g, "$1")
     .trim();
 
   if (!line || line.length < 2) return null;
   if (NOISE_LINE_RE.test(line)) return null;
 
+  const notes = [];
+  let sets = 3;
+  let repMin = 10;
+  let repMax = 10;
+  let startWeight = 0;
+  let isBodyweight = false;
+  let matchedSets = false;
+
   // Check if line is a table row separated by | or \t or ;
-  if (line.includes("|") || line.includes("\t")) {
-    const sep = line.includes("|") ? "|" : "\t";
+  if (line.includes("|") || line.includes("\t") || (line.includes(";") && line.split(";").length >= 3)) {
+    const sep = line.includes("|") ? "|" : (line.includes("\t") ? "\t" : ";");
     const cols = line.split(sep).map(c => c.trim()).filter(Boolean);
     if (cols.length >= 2) {
-      // Skip pure header rows like "Упражнение | Подходы | Повторы | Вес"
+      // Skip pure header rows like "Упражнение | Подходы | Повторы | Вес" or English equivalent
       const joined = cols.join(" ").toLowerCase();
-      if (/упражнен/.test(joined) && /(подход|повтор|вес)/.test(joined)) {
+      if ((/упражнен/.test(joined) && /(подход|повтор|вес|сет)/.test(joined)) ||
+          (/exercise/.test(joined) && /(set|rep|weight|load)/.test(joined))) {
         return null;
       }
-      // If first column is just a row number "1", drop it
-      if (/^\d+$/.test(cols[0]) && cols.length >= 3) cols.shift();
-      // If columns look like: Name | 4 | 8-12 | 80 кг | note
-      if (cols.length >= 3 && /^\d{1,2}$/.test(cols[1]) && /^\d{1,3}(?:\s*[-–—]\s*\d{1,3})?$/.test(cols[2])) {
-        const restCols = cols.slice(3).join(" ");
-        line = `${cols[0]} ${cols[1]}x${cols[2]} ${restCols}`.trim();
+      // If first column is just a row number "1" or "№", drop it
+      if (/^(?:№|#|\d+\.?)$/.test(cols[0]) && cols.length >= 3) cols.shift();
+
+      // Structured columns: Name | sets | reps [| weight [| note...]]
+      if (
+        cols.length >= 3 &&
+        /^\d{1,2}$/.test(cols[1]) &&
+        /^\d{1,3}(?:\s*[-–—]\s*\d{1,3})?$/.test(cols[2])
+      ) {
+        sets = Math.max(1, parseInt(cols[1], 10));
+        const rParts = cols[2].split(/[-–—]/).map(s => parseInt(s.trim(), 10));
+        repMin = Math.max(1, rParts[0] || 10);
+        repMax = Math.max(repMin, rParts[1] || repMin);
+        matchedSets = true;
+
+        const rest = cols.slice(3);
+        if (rest.length) {
+          const wCol = rest[0];
+          if (/^(?:свой\s*вес|собственн\w*\s*вес|без\s*веса|б\s*\/\s*в|bw|bodyweight)$/i.test(wCol)) {
+            isBodyweight = true;
+            rest.shift();
+          } else {
+            const wNumMatch = wCol.match(/^(\d+(?:[.,]\d+)?)\s*(?:кг|kg|lb|lbs|фунт[а-яё]*)?$/i);
+            if (wNumMatch) {
+              const cand = parseFloat(wNumMatch[1].replace(",", "."));
+              if (cand >= 0 && cand <= 500) {
+                startWeight = roundW(cand);
+                rest.shift();
+              }
+            }
+          }
+          for (const extra of rest) {
+            if (extra && !/^[-–—]+$/.test(extra)) notes.push(extra);
+          }
+        }
+        line = cols[0];
       } else {
         line = cols.join(" ");
       }
     }
   }
 
-  // Extract notes inside parentheses
-  const notes = [];
+  // Extract notes inside parentheses, BUT keep weight / bodyweight / sets-reps inside parens parseable!
   line = line.replace(/\(([^)]+)\)/g, (_, inner) => {
     const t = inner.trim();
-    if (t) notes.push(t);
+    if (!t) return " ";
+    if (/^\d+(?:[.,]\d+)?\s*(?:кг|kg|lb|lbs|фунт[а-яё]*)$/i.test(t)) {
+      if (startWeight === 0) {
+        startWeight = roundW(parseFloat(t.replace(",", ".")));
+      }
+      return " ";
+    }
+    if (/^(?:свой\s*вес|собственн\w*\s*вес|без\s*веса|б\s*\/\s*в|bw|bodyweight)$/i.test(t)) {
+      isBodyweight = true;
+      return " ";
+    }
+    if (/^\d{1,2}\s*[xх×*]\s*\d{1,3}(?:\s*[-–—]\s*\d{1,3})?$/i.test(t) && !matchedSets) {
+      return ` ${t} `;
+    }
+    notes.push(t);
     return " ";
   });
 
-  // Extract weight: "80кг", "80 кг", "22.5kg", "22,5 кг", "свой вес", "б/в"
-  let startWeight = 0;
-  let isBodyweight = false;
-
-  if (/(?:свой\s*вес|собственн\w*\s*вес|без\s*веса|б\s*\/\s*в|(^|\s)bw(\s|$))/i.test(line)) {
+  // Extract weight if not already parsed from structured table columns or parens
+  if (!isBodyweight && /(?:свой\s*вес|собственн\w*\s*вес|без\s*веса|б\s*\/\s*в|(?:\s|^)(?:bw|bodyweight)(?=\s|$|[,;]))/i.test(line)) {
     isBodyweight = true;
     startWeight = 0;
-    line = line.replace(/(?:свой\s*вес|собственн\w*\s*вес|без\s*веса|б\s*\/\s*в|(?:\s|^)bw(?=\s|$|[,;]))/gi, " ");
-  } else {
-    const weightMatch = line.match(/(\d+(?:[.,]\d+)?)\s*(?:кг|kg|lb|lbs|фунт[а-яё]*)(?=\s|$|[,;.)\]])/i);
-    if (weightMatch) {
-      startWeight = roundW(parseFloat(weightMatch[1].replace(",", ".")));
-      line = line.replace(weightMatch[0], " ");
+    line = line.replace(/(?:свой\s*вес|собственн\w*\s*вес|без\s*веса|б\s*\/\s*в|(?:\s|^)(?:bw|bodyweight)(?=\s|$|[,;]))/gi, " ");
+  } else if (startWeight === 0) {
+    // Also match 3x12x80 / 3×12×80кг triple notation first!
+    const mTriple = line.match(/(?:^|\s)(\d{1,2})\s*[xх×*]\s*(\d{1,3})\s*[xх×*]\s*(\d+(?:[.,]\d+)?)\s*(?:кг|kg|lb|lbs)?(?=\s|$|[,;])/i);
+    if (mTriple && !matchedSets) {
+      sets = Math.max(1, parseInt(mTriple[1], 10));
+      repMin = Math.max(1, parseInt(mTriple[2], 10));
+      repMax = repMin;
+      startWeight = roundW(parseFloat(mTriple[3].replace(",", ".")));
+      line = line.replace(mTriple[0], " ");
+      matchedSets = true;
+    } else {
+      const weightMatch = line.match(/(\d+(?:[.,]\d+)?)\s*(?:кг|kg|lb|lbs|фунт[а-яё]*)(?=\s|$|[,;.)\]])/i);
+      if (weightMatch) {
+        startWeight = roundW(parseFloat(weightMatch[1].replace(",", ".")));
+        line = line.replace(weightMatch[0], " ");
+      }
     }
   }
 
-  // Extract sets & reps
-  let sets = 3;
-  let repMin = 10;
-  let repMax = 10;
-  let matchedSets = false;
-
-  // Format: "4 подхода по 8-12" / "4 подх. по 10 раз"
-  const mWords = line.match(/(\d{1,2})\s*(?:подход\w*|подх\.?|сет\w*)\s*(?:по|x|х|×|\*)?\s*(\d{1,3}(?:\s*[-–—]\s*\d{1,3})?|макс\w*|max|до\s*отказа)/i);
-  if (mWords) {
-    sets = Math.max(1, parseInt(mWords[1], 10));
-    const repToken = mWords[2].toLowerCase();
-    if (/макс|max|отказ/.test(repToken)) {
-      repMin = 10;
-      repMax = 15;
-      notes.push("до отказа");
-    } else {
-      const range = repToken.split(/[-–—]/).map(s => parseInt(s.trim(), 10));
-      repMin = Math.max(1, range[0] || 10);
-      repMax = Math.max(repMin, range[1] || repMin);
+  // Format: "4 подхода по 8-12" / "4 подх. по 10 раз" / "4 подхода, 12 повторений"
+  if (!matchedSets) {
+    const mWords = line.match(
+      /(\d{1,2})\s*(?:подход\w*|подх\.?|сет\w*|sets?)\s*(?:по|x|х|×|\*|[,;/]\s*)?\s*(\d{1,3}(?:\s*[-–—]\s*\d{1,3})?|макс\w*|max|до\s*отказа)\s*(?:раз|повт\w*|повторен\w*|reps?)?/i
+    );
+    if (mWords) {
+      sets = Math.max(1, parseInt(mWords[1], 10));
+      const repToken = mWords[2].toLowerCase();
+      if (/макс|max|отказ/.test(repToken)) {
+        repMin = 10;
+        repMax = 15;
+        notes.push("до отказа");
+      } else {
+        const range = repToken.split(/[-–—]/).map(s => parseInt(s.trim(), 10));
+        repMin = Math.max(1, range[0] || 10);
+        repMax = Math.max(repMin, range[1] || repMin);
+      }
+      line = line.replace(mWords[0], " ");
+      matchedSets = true;
     }
-    line = line.replace(mWords[0], " ");
-    matchedSets = true;
+  }
+
+  // Format: time-based "3х30 сек" / "3x60с" / "2x45sec"
+  if (!matchedSets) {
+    const mTime = line.match(/(?:^|\s)(\d{1,2})\s*(?:[xх×*]|по)\s*(\d{1,3})\s*(?:сек\.?|с|sec\.?|s)(?=\s|$|[,;])/i);
+    if (mTime) {
+      sets = Math.max(1, parseInt(mTime[1], 10));
+      repMin = Math.max(1, parseInt(mTime[2], 10));
+      repMax = repMin;
+      notes.push("сек");
+      line = line.replace(mTime[0], " ");
+      matchedSets = true;
+    }
   }
 
   // Format: "4х10", "4x8-12", "3*15", "4×8–12"
@@ -296,7 +389,6 @@ function parseExerciseLine(rawLine, fallbackGroup = "") {
     .trim();
 
   if (!name || name.length < 2) return null;
-  // Reject lines that are pure numbers/symbols
   if (!/[а-яёa-z]/i.test(name)) return null;
 
   const capitalized = name.charAt(0).toUpperCase() + name.slice(1);
@@ -332,7 +424,7 @@ function addExerciseToDay(day, parsed) {
 }
 
 function makeDay(id, rawTitle, sub = "") {
-  const title = rawTitle.replace(/^[#\s]+/, "").replace(/[:\s]+$/, "").trim() || `День ${id}`;
+  const title = rawTitle.replace(/^[#*\s]+/, "").replace(/[:\s]+$/, "").trim() || `День ${id}`;
   return {
     id,
     short: formatDayShort(title, id - 1),
@@ -343,18 +435,18 @@ function makeDay(id, rawTitle, sub = "") {
 }
 
 function isLikelyDayHeader(line) {
-  const clean = line.replace(/^[#\s]+/, "").trim();
+  const clean = stripDecor(line.replace(/^[#\s]+/, ""));
   if (!clean) return false;
   if (/^#{1,3}\s+/.test(line)) return true;
   // Lines with sets/reps like "Грудь 4x10" are exercises, not headers
   if (/\d{1,2}\s*[xх×*]\s*\d{1,3}/i.test(clean)) return false;
-  if (/\d+\s*(?:подход|по\s+\d|по\s+макс)/i.test(clean)) return false;
-  if (clean.length > 48) return false;
+  if (/\d+\s*(?:подход|по\s+\d|по\s+макс|sets?)/i.test(clean)) return false;
+  if (clean.length > 52) return false;
   return DAY_HEADER_RE.test(clean);
 }
 
 /**
- * Offline smart Russian workout program parser.
+ * Offline smart Russian/English workout program parser.
  * Works out of the box with zero API keys and zero internet.
  */
 export function parseProgramLocal(rawText) {
@@ -377,8 +469,8 @@ export function parseProgramLocal(rawText) {
     // Case 1: Inline day header + comma-separated exercises
     // e.g. "Пн грудь: жим лежа 4х8 80кг, брусья 3 по макс"
     const colonIdx = line.indexOf(":");
-    if (colonIdx > 0 && colonIdx < 42) {
-      const left = line.slice(0, colonIdx).replace(/^[#\s]+/, "").trim();
+    if (colonIdx > 0 && colonIdx < 48) {
+      const left = stripDecor(line.slice(0, colonIdx).replace(/^[#\s]+/, ""));
       const right = line.slice(colonIdx + 1).trim();
       const leftLooksLikeDay = DAY_HEADER_RE.test(left);
       if (leftLooksLikeDay && right && /\d|макс|отказ|,/i.test(right)) {
@@ -405,7 +497,7 @@ export function parseProgramLocal(rawText) {
 
     // Case 2: Standalone day header
     if (isLikelyDayHeader(line)) {
-      const cleanTitle = line.replace(/^[#\s]+/, "").replace(/[:\s]+$/, "").trim();
+      const cleanTitle = stripDecor(line.replace(/^[#\s]+/, "").replace(/[:\s]+$/, ""));
       const prettyTitle = cleanTitle.charAt(0).toUpperCase() + cleanTitle.slice(1);
       currentDay = makeDay(nextDayId++, prettyTitle);
       currentGroupHint = cleanTitle;
@@ -422,7 +514,7 @@ export function parseProgramLocal(rawText) {
     // Only split on comma when it clearly separates distinct exercises (not inside decimal numbers or parentheses)
     const shouldSplitComma =
       line.includes(",") &&
-      !/\|/.test(line) &&
+      !/[|\t;]/.test(line) &&
       line.split(",").filter(seg => /[а-яёa-z]{3,}/i.test(seg)).length >= 2 &&
       (/\d\s*[xх×*]\s*\d|\bпо\s*(?:\d|макс)/i.test(line));
 

@@ -812,7 +812,8 @@ button:active {
   transition: border-color 0.15s, background 0.15s;
 }
 
-.imp-dropzone:active {
+.imp-dropzone:active,
+.imp-dropzone.is-dragover {
   background: #18181b;
   border-color: var(--text);
 }

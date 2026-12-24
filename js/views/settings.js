@@ -51,7 +51,10 @@ export function openProgramModal(selectedDayId = null) {
     <div class="stack-md">
       <div class="row-between">
         <h2 class="h2">Редактор программы</h2>
-        <button type="button" class="mini-pill-btn" data-action="prog-add-day">+ День</button>
+        <div class="row" style="gap:6px;">
+          <button type="button" class="mini-pill-btn" data-action="open-import" data-tab="file">Импорт</button>
+          <button type="button" class="mini-pill-btn" data-action="prog-add-day">+ День</button>
+        </div>
       </div>
 
       <div class="chip-scroll">${dayTabs}</div>

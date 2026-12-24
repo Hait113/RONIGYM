@@ -1,6 +1,6 @@
 {
   "name": "ronigym",
-  "version": "4.2.0",
+  "version": "4.6.0",
   "description": "RONIGYM — минималистичный Android-трекер силовых тренировок (Capacitor APK)",
   "scripts": {
     "cap:add": "npx cap add android",

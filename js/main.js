@@ -24,7 +24,7 @@ import {
 } from "./views/settings.js";
 import {
   openImportModal, setImportTab, setImportMode, syncImportText,
-  pasteImportClipboard, parseImportText, handleImportFile,
+  pasteImportClipboard, parseImportText, handleImportFiles,
   backToImportInput, removePreviewDay, removePreviewEx,
   updatePreviewDayTitle, updatePreviewExField, saveImportedProgram
 } from "./views/importModal.js";
@@ -269,8 +269,7 @@ document.addEventListener("change", ev => {
   } else if (el.dataset.change === "grip-custom-input") {
     setGripCustomSec(el.value);
   } else if (el.dataset.change === "imp-file") {
-    const file = el.files?.[0];
-    if (file) handleImportFile(file);
+    if (el.files?.length) handleImportFiles(el.files);
     el.value = "";
   } else if (el.dataset.change === "imp-day-title") {
     updatePreviewDayTitle(Number(el.dataset.dIdx), el.value);
@@ -299,6 +298,30 @@ document.addEventListener("input", ev => {
   if (!el) return;
   if (el.dataset.input === "imp-text") {
     syncImportText(el.value);
+  }
+});
+
+// Desktop drag-and-drop support inside the import dropzone
+document.addEventListener("dragover", ev => {
+  const dz = ev.target.closest?.("#imp-dropzone");
+  if (!dz) return;
+  ev.preventDefault();
+  dz.classList.add("is-dragover");
+});
+
+document.addEventListener("dragleave", ev => {
+  const dz = ev.target.closest?.("#imp-dropzone");
+  if (!dz) return;
+  if (!dz.contains(ev.relatedTarget)) dz.classList.remove("is-dragover");
+});
+
+document.addEventListener("drop", ev => {
+  const dz = ev.target.closest?.("#imp-dropzone");
+  if (!dz) return;
+  ev.preventDefault();
+  dz.classList.remove("is-dragover");
+  if (ev.dataTransfer?.files?.length) {
+    handleImportFiles(ev.dataTransfer.files);
   }
 });
 

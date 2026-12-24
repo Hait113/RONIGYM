@@ -1,14 +1,14 @@
-const CACHE_NAME = "ronigym-v4-5";
+const CACHE_NAME = "ronigym-v4-6";
 const ASSETS = [
   "./",
   "./index.html",
-  "./styles.css?v=4.5",
+  "./styles.css?v=4.6",
   "./manifest.json",
   "./icon.png",
   "./vendor/jszip.min.js",
   "./vendor/pdf.min.mjs",
   "./vendor/pdf.worker.min.mjs",
-  "./js/main.js?v=4.5",
+  "./js/main.js?v=4.6",
   "./js/defaults.js",
   "./js/store.js",
   "./js/progression.js",

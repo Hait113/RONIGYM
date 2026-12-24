@@ -127,7 +127,10 @@ export function renderHome() {
       <section class="stack-xs">
         <div class="row-between">
           <h3 class="h3">Твоя программа</h3>
-          <button type="button" class="btn-ghost" data-action="open-program">Изменить</button>
+          <div class="row" style="gap:6px;">
+            <button type="button" class="btn-ghost" data-action="open-import" data-tab="file">Импорт</button>
+            <button type="button" class="btn-ghost" data-action="open-program">Изменить</button>
+          </div>
         </div>
         <div class="stack-xs">${daysHtml}</div>
       </section>

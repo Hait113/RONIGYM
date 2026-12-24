@@ -1,6 +1,8 @@
 /* =========================================================================
-   RONIGYM 4.5 — Universal Import Bottom Sheet & Preview Screen
-   Supports Text paste, .docx, .txt, .md, .csv, .pdf, .json, and images.
+   RONIGYM 4.6 — Universal Import Bottom Sheet & Preview Screen
+   Accepts ANY file: Notes, Word (.doc/.docx/.rtf), OpenDocument (.odt/.ods),
+   Excel (.xlsx/.xls/.csv/.tsv), PDF, HTML/XML/EPUB/ICS/ZIP, JSON, and images.
+   Supports multiple files at once and desktop drag-and-drop.
    ========================================================================= */
 
 import { esc, fmtUnitShort, plural, roundW } from "../defaults.js";
@@ -24,6 +26,24 @@ const importState = {
   busy: false,
   program: [],
   jsonBackup: null
+};
+
+const ENCODING_LABELS = {
+  "windows-1251": "Windows-1251",
+  "utf-16le": "UTF-16",
+  "utf-16be": "UTF-16",
+  "doc": "Word (.doc)",
+  "docx": "Word (.docx)",
+  "rtf": "RTF",
+  "odt": "OpenDocument",
+  "xlsx": "Excel (.xlsx)",
+  "xls": "Excel (.xls)",
+  "pdf-text": "PDF",
+  "html": "HTML",
+  "xml": "XML",
+  "epub": "EPUB",
+  "zip": "Архив ZIP",
+  "json-text": "JSON-заметка"
 };
 
 export function openImportModal(tab = "text") {
@@ -121,68 +141,142 @@ export async function parseImportText() {
   }
 }
 
-export async function handleImportFile(file) {
-  if (!file) return;
-  importState.fileName = file.name || "";
+/**
+ * Handle single or multiple selected/dropped files of ANY format.
+ */
+export async function handleImportFiles(fileList) {
+  const files = Array.from(fileList || []).filter(Boolean);
+  if (!files.length) return;
+
+  importState.fileName = files.length === 1 ? files[0].name : `${files.length} файлов`;
   importState.error = "";
   importState.notice = "";
   importState.busy = true;
   renderImportSheet();
 
   try {
-    const extracted = await extractFileContent(file);
+    // Fast path: single JSON backup file
+    if (files.length === 1) {
+      const extracted = await extractFileContent(files[0]);
 
-    // 1. Direct JSON backup compatibility path
-    if (extracted.kind === "json") {
-      importState.jsonBackup = extracted.data;
-      importState.step = "json-preview";
-      haptic("success");
+      if (extracted.kind === "json") {
+        importState.jsonBackup = extracted.data;
+        importState.step = "json-preview";
+        haptic("success");
+        return;
+      }
+
+      if (extracted.kind === "text") {
+        importState.rawText = extracted.text;
+        const res = await parseProgramHybrid({ text: extracted.text, meta: state.data.meta });
+        if (!res.program || !res.program.length) {
+          importState.tab = "text";
+          importState.error = "Текст извлечён, но упражнения не распознаны автоматически. Отредактируйте его ниже и нажмите «Распознать программу».";
+          return;
+        }
+        importState.program = res.program;
+        importState.source = res.source;
+        const fmtLabel = ENCODING_LABELS[extracted.encoding];
+        const parts = [];
+        if (fmtLabel) parts.push(`Формат: ${fmtLabel}`);
+        if (res.fallbackReason) parts.push("ИИ недоступен — использован офлайн-парсер");
+        importState.notice = parts.join(" • ");
+        importState.step = "preview";
+        haptic("success");
+        return;
+      }
+
+      if (extracted.kind === "media") {
+        const res = await parseProgramHybrid({
+          text: "",
+          media: { mimeType: extracted.mimeType, base64: extracted.base64 },
+          meta: state.data.meta
+        });
+        if (!res.program || !res.program.length) {
+          importState.error = "Не удалось распознать упражнения на изображении.";
+          return;
+        }
+        importState.program = res.program;
+        importState.source = res.source;
+        importState.step = "preview";
+        haptic("success");
+        return;
+      }
+    }
+
+    // Multi-file path: extract text from every file and combine them
+    const textParts = [];
+    const errors = [];
+    const formats = new Set();
+    let mediaProgram = [];
+
+    for (const f of files) {
+      try {
+        const extracted = await extractFileContent(f);
+        if (extracted.kind === "json") {
+          if (Array.isArray(extracted.data?.program) && extracted.data.program.length) {
+            mediaProgram.push(...extracted.data.program);
+          }
+          formats.add("JSON");
+        } else if (extracted.kind === "text") {
+          textParts.push(extracted.text);
+          if (ENCODING_LABELS[extracted.encoding]) formats.add(ENCODING_LABELS[extracted.encoding]);
+        } else if (extracted.kind === "media") {
+          const res = await parseProgramHybrid({
+            text: "",
+            media: { mimeType: extracted.mimeType, base64: extracted.base64 },
+            meta: state.data.meta
+          });
+          if (res.program?.length) mediaProgram.push(...res.program);
+          formats.add("Изображение/Скан");
+        }
+      } catch (e) {
+        errors.push(`${f.name}: ${e?.message || "ошибка"}`);
+      }
+    }
+
+    const combinedText = textParts.join("\n\n").trim();
+    let combinedProgram = [...mediaProgram];
+    let source = mediaProgram.length ? "gemini" : "local";
+    let fallbackReason = "";
+
+    if (combinedText) {
+      importState.rawText = combinedText;
+      const res = await parseProgramHybrid({ text: combinedText, meta: state.data.meta });
+      if (res.program?.length) combinedProgram.push(...res.program);
+      source = res.source;
+      fallbackReason = res.fallbackReason || "";
+    }
+
+    if (!combinedProgram.length) {
+      if (combinedText) {
+        importState.tab = "text";
+        importState.error = "Текст извлечён, но упражнения не распознаны. Проверьте его ниже.";
+      } else {
+        importState.error = errors.join(" | ") || "Не удалось прочитать выбранные файлы";
+      }
       return;
     }
 
-    // 2. Extracted text (TXT/MD/CSV/DOCX/PDF text layer)
-    if (extracted.kind === "text") {
-      importState.rawText = extracted.text;
-      const res = await parseProgramHybrid({ text: extracted.text, meta: state.data.meta });
-      if (!res.program || !res.program.length) {
-        importState.error = "Текст извлечён, но упражнения не распознаны. Проверьте его во вкладке «Текст».";
-        return;
-      }
-      importState.program = res.program;
-      importState.source = res.source;
-      const encHint = extracted.encoding === "windows-1251" ? "Кодировка Windows-1251 • " : "";
-      importState.notice = res.fallbackReason
-        ? `${encHint}ИИ недоступен — использован офлайн-парсер`
-        : encHint
-          ? "Кодировка Windows-1251 распознана автоматически"
-          : "";
-      importState.step = "preview";
-      haptic("success");
-      return;
-    }
-
-    // 3. Media payload (image or scanned PDF) -> Gemini only
-    if (extracted.kind === "media") {
-      const res = await parseProgramHybrid({
-        text: "",
-        media: { mimeType: extracted.mimeType, base64: extracted.base64 },
-        meta: state.data.meta
-      });
-      if (!res.program || !res.program.length) {
-        importState.error = "Не удалось распознать упражнения на изображении.";
-        return;
-      }
-      importState.program = res.program;
-      importState.source = res.source;
-      importState.step = "preview";
-      haptic("success");
-    }
+    importState.program = combinedProgram.map((d, idx) => ({ ...d, id: idx + 1 }));
+    importState.source = source;
+    const notes = [];
+    if (formats.size) notes.push(`Форматы: ${Array.from(formats).join(", ")}`);
+    if (fallbackReason) notes.push("офлайн-парсер");
+    if (errors.length) notes.push(`пропущено: ${errors.length}`);
+    importState.notice = notes.join(" • ");
+    importState.step = "preview";
+    haptic("success");
   } catch (err) {
     importState.error = err?.message || "Не удалось прочитать файл";
   } finally {
     importState.busy = false;
     renderImportSheet();
   }
+}
+
+export async function handleImportFile(file) {
+  return handleImportFiles(file ? [file] : []);
 }
 
 export function backToImportInput() {
@@ -284,7 +378,6 @@ export function saveImportedProgram() {
       ]
     : incoming.map((d, idx) => ({ ...d, id: idx + 1 }));
 
-  // Сохраняем тем же путём, что и стандартный импорт JSON-бэкапа
   const nextSnapshot = {
     ...state.data,
     program: nextProgram,
@@ -333,11 +426,11 @@ function renderInputView() {
     `
     : `
       <div class="stack-sm">
-        <label class="imp-dropzone ${importState.busy ? "is-busy" : ""}" for="imp-file-input">
+        <label class="imp-dropzone ${importState.busy ? "is-busy" : ""}" id="imp-dropzone" for="imp-file-input">
           <input
             id="imp-file-input"
             type="file"
-            accept=".docx,.txt,.md,.csv,.pdf,.json,.jpg,.jpeg,.png,.webp,image/*,application/json,application/pdf"
+            multiple
             data-change="imp-file"
             class="hidden"
           />
@@ -351,14 +444,14 @@ function renderInputView() {
             </svg>
           </div>
           <div style="font-weight:700;font-size:14px;">
-            ${importState.busy ? "Читаем файл..." : (importState.fileName ? esc(importState.fileName) : "Выберите файл программы")}
+            ${importState.busy ? "Читаем файл..." : (importState.fileName ? esc(importState.fileName) : "Выберите или перетащите файл")}
           </div>
           <div class="dim" style="text-align:center;">
-            .docx, .pdf, .txt, .md, .csv, .json или фото (.jpg, .png, .webp)
+            Любой файл: заметки, Word (.doc/.docx/.rtf), Excel (.xlsx/.xls/.csv), .odt, .pdf, .html, .xml, .epub, .zip, .json или фото
           </div>
         </label>
         <div class="dim" style="text-align:center;line-height:1.45;">
-          Word (.docx), текст и PDF с текстовым слоем разбираются прямо на телефоне. Фото и сканы — через Gemini API (ключ в Настройках).
+          Документы, таблицы, заметки и PDF с текстом разбираются прямо на телефоне офлайн. Фото и сканы — через Gemini API (ключ в Настройках). Можно выбрать сразу несколько файлов.
         </div>
       </div>
     `;
